@@ -499,9 +499,10 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
     if (!queue.length) { toast(t('admin.noData')); return; }
     quizOpen = true;
     let qi = 0; const results = [];
-    const modal = openModal(`<div class="quiz-inner" id="quiz-inner"></div>`, { cls: 'quiz-modal', wide: false, onMount: () => paintQ() });
-    // 닫기(✕) 시 상태 정리
+    const modal = openModal(`<button type="button" class="x" data-close aria-label="닫기">✕</button><div class="quiz-inner" id="quiz-inner"></div>`, { cls: 'quiz-modal', wide: false, onMount: () => paintQ() });
+    // 닫기(✕/배경) 시 상태 정리
     document.querySelector('#modal-root .x')?.addEventListener('click', () => { quizOpen = false; });
+    document.querySelector('#modal-root .modal-backdrop')?.addEventListener('click', () => { quizOpen = false; });
 
     function dotsHtml() {
       return `<div class="quiz-dots">${queue.map((_, i) => `<span class="qdot ${i < results.length ? (results[i] ? 'ok' : 'no') : (i === qi ? 'on' : '')}"></span>`).join('')}</div>`;

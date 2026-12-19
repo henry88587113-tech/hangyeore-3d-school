@@ -1,0 +1,20 @@
+{
+  "id": "./",
+  "name": "한겨레중학교 3D 반탈출",
+  "short_name": "한겨레 3D 반탈출",
+  "description": "한겨레중학교 1~3층 반별 3D 반탈출! 국어·영어·수학·사회·과학 60문항 · 진짜 3D 계단 · 음성 명령 · 전용 관리자",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#eaf3ff",
+  "theme_color": "#2563eb",
+  "categories": ["education", "games"],
+  "icons": [
+    { "src": "./assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

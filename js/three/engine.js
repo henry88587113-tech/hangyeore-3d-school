@@ -1,5 +1,5 @@
 // 한겨레중학교 3D 반탈출 — Three.js r160 렌더링 엔진 (로컬 번들 · 외부 CDN 없음)
-import * as THREE from '../vendor/three.module.min.js?v=20261220-vmove1';
+import * as THREE from '../vendor/three.module.min.js?v=20261220-uxfix1';
 export { THREE };
 
 export function createEngine(container) {

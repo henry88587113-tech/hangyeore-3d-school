@@ -1,5 +1,5 @@
 // 한겨레중학교 3D 반탈출 — 음성 명령 (SpeechRecognition ko-KR) 파서·헬퍼
-import { splitChain } from './action-queue.js?v=20261220-vmove1';
+import { splitChain } from './action-queue.js?v=20261220-uxfix1';
 const SR = typeof window !== 'undefined' ? (window.SpeechRecognition || window.webkitSpeechRecognition) : null;
 
 export function speechSupported() { return !!SR; }
@@ -27,6 +27,20 @@ const CLASS_PATTERNS = [
   /(\d)\s*(?:학년)?\s*(?:[-_.\s]|반)?\s*(\d)\s*반/,
   /(\d)\s*[-_.]\s*(\d)/,
 ];
+
+// 자연스러운 방향 명령 — 띄어쓰기 없어도 작동("왼쪽으로가", "앞으로가") · 한글/영어
+const DIR_PATTERNS = [
+  { dir: 'left', re: /왼쪽|왼편|좌회전|좌측|\bgo\s*left\b|\bturn\s*left\b|\bwalk\s*left\b|\bleft\b/ },
+  { dir: 'right', re: /오른쪽|오른편|우회전|우측|\bgo\s*right\b|\bturn\s*right\b|\bwalk\s*right\b|\bright\b/ },
+  { dir: 'forward', re: /앞으로|앞쪽|직진|전진|\bgo\s*forward\b|\bgo\s*straight\b|\bforward\b|\bstraight\b/ },
+  { dir: 'back', re: /뒤로|뒤쪽|뒷쪽|후진|돌아가|\bgo\s*back\b|\bgo\s*backward\b|\bbackward\b|\bback\b/ },
+];
+export function detectDir(raw) {
+  const t = String(raw || '').toLowerCase();
+  for (const d of DIR_PATTERNS) if (d.re.test(t)) return d.dir;
+  return null;
+}
+const STOP_RE = /멈춰|멈춰줘|멈춰요|정지|스톱|그만|\bstop\b|freeze|halt/;
 
 // 음성 명령 문장 → 동작 객체
 // 반환: { type: 'stairs' } | { type: 'floor', floor } | { type: 'class', code, intent: 'enter'|'quiz'|'go' }
@@ -56,6 +70,11 @@ export function parseCommand(raw, rooms = []) {
     return { type: 'floor', floor: Number(fm[1]) };
   }
   if (fm && /(가|올라|이동)/.test(text)) return { type: 'floor', floor: Number(fm[1]) };
+
+  // 2.5) 방향 이동 · 멈춰 — 띄어쓰기 없이도("왼쪽으로가") · 한글/영어
+  if (STOP_RE.test(t)) return { type: 'stop' };
+  const dirHit = detectDir(t);
+  if (dirHit) return { type: 'dir', dir: dirHit };
 
   // 3) 계단
   if (/계단|위층|위로\s*가|올라가|올라|upstairs|stairs/.test(t)) return { type: 'stairs' };

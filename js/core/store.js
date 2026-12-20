@@ -1,5 +1,5 @@
 // 한겨레중학교 3D 반탈출 — localStorage 저장소 (반(방) · 업로드 문제 · 학습 기록 · 진행 상황)
-import { DEFAULT_ROOMS, SUBJECT_IDS, SUBJECTS } from '../data/school.js?v=20261220-vmove1';
+import { DEFAULT_ROOMS, SUBJECT_IDS, SUBJECTS } from '../data/school.js?v=20261220-uxfix1';
 
 const K_ROOMS = 'hy3d_rooms_v1';
 const K_PLAYS = 'hy3d_plays_v1';

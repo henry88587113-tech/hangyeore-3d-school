@@ -1,7 +1,7 @@
 // 한겨레중학교 3D 반탈출 — 최소 서비스 워커 (PWA 앱 설치 + 앱 껍데기 오프라인 캐시)
 // · GitHub Pages 하위 경로(/hangyeore-3d-school/)에서도 스코프가 정확히 맞도록 상대 경로만 사용
-const VERSION = 'hangyeore3d-v3-2026-12-20-vmove1';
-const V = '20261220-vmove1';
+const VERSION = 'hangyeore3d-v4-2026-12-20-uxfix1';
+const V = '20261220-uxfix1';
 const CORE = [
   './',
   './index.html',

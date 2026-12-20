@@ -1,18 +1,18 @@
 // 한겨레중학교 3D 반탈출 — 3D 플레이 화면 (교실·복도·진짜 계단 이동 + 문제 풀이 + 음성 명령 + 폴백 칩)
-import { createEngine, attachOrbit, THREE } from '../three/engine.js?v=20261220-vmove1';
-import { createSchool, floorY, H_FLOOR, COR_H, ROOM_H } from '../three/school3d.js?v=20261220-vmove1';
-import { createAvatar } from '../three/avatar.js?v=20261220-vmove1';
-import { t, getLang, esc } from '../core/i18n.js?v=20261220-vmove1';
-import { openModal, closeModal, isModalOpen, toast, fmtTime, shuffle, ICON_X } from '../core/ui.js?v=20261220-vmove1';
-import { buildRoundPlan, QUESTIONS } from '../data/questions.js?v=20261220-vmove1';
-import { SUBJECTS, subjectById, floorInfo, SUBJECT_IDS } from '../data/school.js?v=20261220-vmove1';
-import * as sfx from '../core/sfx.js?v=20261220-vmove1';
-import * as store from '../core/store.js?v=20261220-vmove1';
-import { speechSupported, createRecognizer, parseCommand, parseCommandChain } from '../core/voice.js?v=20261220-vmove1';
-import { createActionQueue } from '../core/action-queue.js?v=20261220-vmove1';
-import { mountModeToggle, getControlMode } from '../core/control-mode.js?v=20261220-vmove1';
-import { triggerInstall } from '../core/pwa.js?v=20261220-vmove1';
-import { reportWebGLError, showWebGLFallback } from '../core/webgl-fallback.js?v=20261220-vmove1';
+import { createEngine, attachOrbit, THREE } from '../three/engine.js?v=20261220-uxfix1';
+import { createSchool, floorY, H_FLOOR, COR_H, ROOM_H } from '../three/school3d.js?v=20261220-uxfix1';
+import { createAvatar } from '../three/avatar.js?v=20261220-uxfix1';
+import { t, getLang, esc } from '../core/i18n.js?v=20261220-uxfix1';
+import { openModal, closeModal, isModalOpen, toast, fmtTime, shuffle, ICON_X } from '../core/ui.js?v=20261220-uxfix1';
+import { buildRoundPlan, QUESTIONS } from '../data/questions.js?v=20261220-uxfix1';
+import { SUBJECTS, subjectById, floorInfo, SUBJECT_IDS } from '../data/school.js?v=20261220-uxfix1';
+import * as sfx from '../core/sfx.js?v=20261220-uxfix1';
+import * as store from '../core/store.js?v=20261220-uxfix1';
+import { speechSupported, createRecognizer, parseCommand, parseCommandChain } from '../core/voice.js?v=20261220-uxfix1';
+import { createActionQueue } from '../core/action-queue.js?v=20261220-uxfix1';
+import { mountModeToggle, getControlMode } from '../core/control-mode.js?v=20261220-uxfix1';
+import { triggerInstall } from '../core/pwa.js?v=20261220-uxfix1';
+import { reportWebGLError, showWebGLFallback } from '../core/webgl-fallback.js?v=20261220-uxfix1';
 
 const VOICE_CHIPS = [
   ['voice.cmdStairs', '계단 올라가'], ['voice.cmdFloor2', '2층 가'], ['voice.cmdFloor3', '3층 가'],
@@ -161,6 +161,7 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
     </div>
     <div class="play-stage">
       <div class="play-canvas-wrap" id="pg-canvas"></div>
+      <div class="nav-task" id="pg-nav" role="status" aria-live="polite"><span class="nt-main" id="pg-nav-text"></span><span class="nt-meta" id="pg-nav-meta"></span></div>
       <div class="floor-badge" id="pg-floor-badge">🏫 1층</div>
       <div class="progress-chips" id="pg-chips"></div>
       <div class="exit-hint" id="pg-exit-hint">🔒 EXIT</div>
@@ -182,9 +183,12 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
       </div>
       <div class="move-hint" id="pg-movehint"></div>
       <div class="assistant-bubble hide" id="pg-bubble"></div>
+      <button type="button" class="near-cta" id="pg-nearcta" hidden><span class="nc-main">👆 클릭하세요</span><span class="nc-sub" id="pg-nearcta-sub"></span></button>
+      <div class="quick-chips" id="pg-quick" aria-label="빠른 이동"></div>
       <div class="fade-cover" id="pg-fade"></div>
       <div class="stage-toast" id="pg-stagetoast"></div>
     </div>
+    <button type="button" class="panel-slim" id="pg-panelslim" aria-expanded="false"><span class="ps-text" id="pg-panelslim-text"></span><span class="ps-act" id="pg-panelslim-act"></span></button>
     <div class="play-panel" id="pg-panel"></div>
   </div>`;
 
@@ -203,8 +207,30 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
   const vcmdChips = root.querySelector('#pg-vcmd-chips');
   const kbdPad = root.querySelector('#pg-kbdpad');
   const moveHintEl = root.querySelector('#pg-movehint');
+  const navEl = root.querySelector('#pg-nav');
+  const navTextEl = root.querySelector('#pg-nav-text');
+  const navMetaEl = root.querySelector('#pg-nav-meta');
+  const nearCta = root.querySelector('#pg-nearcta');
+  const nearCtaSub = root.querySelector('#pg-nearcta-sub');
+  const quickEl = root.querySelector('#pg-quick');
+  const panelSlim = root.querySelector('#pg-panelslim');
+  const panelSlimText = root.querySelector('#pg-panelslim-text');
+  const panelSlimAct = root.querySelector('#pg-panelslim-act');
 
-  if (window.innerWidth >= 981) panel.classList.add('desktop');
+  // ---------- 모바일 심플 내비게이션: 하단 패널은 기본 접힘(1줄 슬림 바 + ▲ 펼치기) ----------
+  let panelExpanded = false;
+  function applyPanelUi() {
+    const small = window.innerWidth <= 980;
+    panel.classList.toggle('desktop', window.innerWidth >= 981);
+    panel.classList.toggle('m-collapsed', small && !panelExpanded);
+    panelSlim.classList.toggle('is-open', small && panelExpanded);
+    panelSlim.setAttribute('aria-expanded', panelExpanded ? 'true' : 'false');
+    panelSlimAct.textContent = panelExpanded ? t('ux.collapse') : t('ux.expand');
+  }
+  panelSlim.addEventListener('click', () => { panelExpanded = !panelExpanded; applyPanelUi(); if (panelExpanded) panel.scrollTop = 0; sfx.sfxTap(); try { panelSlim.blur(); } catch (_) {} });
+  function onWinResize() { applyPanelUi(); updateNavTask(true); }
+  window.addEventListener('resize', onWinResize);
+  applyPanelUi();
 
   // ---------- 3D ----------
   let engine;
@@ -222,6 +248,47 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
   const school = createSchool(engine.scene, { rooms: roomsAll });
   const avatar = createAvatar({});
   engine.scene.add(avatar.root);
+
+  // ---------- 목표 방향 안내 (바닥의 빛나는 링 + 화살표) — 가야 할 곳을 3D 로도 보여 줌 ----------
+  const guide = (() => {
+    const group = new THREE.Group();
+    const ringMat = new THREE.MeshBasicMaterial({ color: '#fbbf24', transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false, depthTest: false });
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.46, 0.66, 40), ringMat);
+    ring.rotation.x = -Math.PI / 2; ring.renderOrder = 30; group.add(ring);
+    const shape = new THREE.Shape();
+    shape.moveTo(0, 0.72); shape.lineTo(-0.42, 0.18); shape.lineTo(-0.15, 0.18); shape.lineTo(-0.15, -0.5); shape.lineTo(0.15, -0.5); shape.lineTo(0.15, 0.18); shape.lineTo(0.42, 0.18); shape.closePath();
+    const arrowMat = new THREE.MeshBasicMaterial({ color: '#22d3ee', transparent: true, opacity: 0.92, side: THREE.DoubleSide, depthWrite: false, depthTest: false });
+    const arrow = new THREE.Mesh(new THREE.ShapeGeometry(shape), arrowMat);
+    arrow.rotation.x = Math.PI / 2; arrow.renderOrder = 31;
+    const arrowPivot = new THREE.Group(); arrowPivot.add(arrow); group.add(arrowPivot);
+    group.visible = false;
+    engine.scene.add(group);
+    let goal = null;
+    return {
+      setGoal(g) { goal = g; if (!g) group.visible = false; },
+      update(g, pos, floor) {
+        goal = g;
+        if (!g) { group.visible = false; return; }
+        group.visible = true;
+        const y = floorY(floor);
+        const dx = g.x - pos.x, dz = g.z - pos.z;
+        const d = Math.hypot(dx, dz) || 1;
+        const now = performance.now();
+        ring.visible = true;
+        ring.position.set(g.x, y + 0.05, g.z);
+        ring.scale.setScalar(1 + Math.sin(now * 0.004) * 0.12);
+        ringMat.opacity = 0.62 + Math.sin(now * 0.004) * 0.25;
+        const showArrow = d > 1.6;
+        arrowPivot.visible = showArrow;
+        if (showArrow) {
+          arrowPivot.position.set(pos.x + (dx / d) * 1.15, y + 0.06, pos.z + (dz / d) * 1.15);
+          arrowPivot.rotation.y = Math.atan2(dx, dz);
+          arrowMat.opacity = 0.7 + Math.sin(now * 0.005) * 0.22;
+        }
+      },
+      get goal() { return goal; },
+    };
+  })();
   const orbit = attachOrbit(engine.camera, engine.renderer.domElement, {
     target: new THREE.Vector3(0, 1.2, 0), startTheta: -1.55, startPolar: 1.32, startDist: isSmall ? 7.8 : 6.4,
     minDist: 2.4, maxDist: 12, minPolar: 0.65, maxPolar: 1.48,
@@ -426,6 +493,30 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
     }).join('');
     if (state.exitOpen) { exitHint.textContent = `🚪 ${t('play.exitToast').replace('🚪 ', '')}`; exitHint.classList.add('open'); }
     else { exitHint.textContent = `🔒 EXIT`; exitHint.classList.remove('open'); }
+    renderQuickChips();
+    updateNavTask(true);
+  }
+
+  // 우하단 빠른 이동 칩 — 현재 층 교실(다음 목표 강조) 로 바로 걸어가기 (독도 전시관 퀵 칩과 동일 감성)
+  function renderQuickChips() {
+    if (!quickEl) return;
+    const fr = roomsOnFloor(state.floor);
+    const nc = nextClass();
+    quickEl.innerHTML = fr.map((r) => {
+      const cls = state.done.has(r.code) ? 'done' : state.open.has(r.code) ? 'open' : (nc && nc.code === r.code ? 'now' : '');
+      const icon = state.done.has(r.code) ? '✅' : state.open.has(r.code) ? '🚪' : (nc && nc.code === r.code ? '🔑' : '🔒');
+      return `<button type="button" class="quick-chip ${cls}" data-qclass="${esc(r.code)}"><span class="qc-ic">${icon}</span>${esc(r.code)}</button>`;
+    }).join('') + (state.exitOpen ? `<button type="button" class="quick-chip open" data-qexit="1"><span class="qc-ic">🚪</span>EXIT</button>` : '');
+    quickEl.querySelectorAll('.quick-chip').forEach((b) => b.addEventListener('click', () => {
+      sfx.sfxTap();
+      try { b.blur(); } catch (_) {}
+      if (b.dataset.qexit) { camModeOverride = null; queue.cancel(); if (goTo('exit', { speed: 3.0 }) === null) toast(t('voice.noPath')); return; }
+      const code = b.dataset.qclass;
+      if (state.done.has(code)) { toast(t('play.alreadyDone')); return; }
+      queue.cancel(); camModeOverride = null;
+      const ok = goTo(`door_${code}`, { speed: 3.0 });
+      if (ok === null) toast(t('voice.noPath'));
+    }));
   }
 
   function setBubble(txt) { bubble.textContent = txt; bubble.classList.remove('hide'); }
@@ -470,6 +561,82 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
     const nf = Math.min(lastFloor, state.floor + 1);
     return { kind: 'stairs', title: t('play.actStairs', { floor: nf }), sub: t('play.descStairs', { floor: state.floor }), label: t('play.actStairs', { floor: nf }), act: () => goUp() };
   }
+
+  // ---------- 모바일 심플 내비게이션: 맨 위 1줄 목표 배지 + 목표 앞 [👆 클릭하세요] ----------
+  function goalForObjective(obj = currentObjective()) {
+    const fl = state.floor;
+    if (obj.kind === 'quiz' || obj.kind === 'enter') {
+      const code = obj.code;
+      const L = school.layout[code];
+      const p = nodes.get(`door_${code}`) || new THREE.Vector3(L.doorX, floorY(fl), -1.12);
+      return {
+        kind: obj.kind, x: p.x, z: p.z, near: 2.05,
+        label: t('ux.goClass', { name: code }),
+        sub: obj.kind === 'quiz' ? t('ux.subQuiz', { name: code }) : t('ux.subEnter', { name: code }),
+        act: () => (obj.kind === 'quiz' ? openQuiz(code) : enterClass(code)),
+      };
+    }
+    if (obj.kind === 'stairs') {
+      const nf = floorsWithRooms[floorsWithRooms.indexOf(fl) + 1] || (fl + 1);
+      const p = nodes.get(`st_${fl}_a`) || new THREE.Vector3(13.6, floorY(fl), 0.9);
+      return { kind: 'stairs', x: p.x, z: p.z, near: 2.6, label: t('ux.goStairs', { floor: nf }), sub: t('ux.subStairs', { floor: nf }), act: () => goUp() };
+    }
+    if (obj.kind === 'exit') {
+      const p = nodes.get('exit') || new THREE.Vector3(-13.15, floorY(3), 0.05);
+      return { kind: 'exit', x: p.x, z: p.z, near: 2.6, label: t('ux.goExit'), sub: t('ux.subExit'), act: () => doExit() };
+    }
+    return null;
+  }
+  let lastNavKey = '';
+  let nearKey = '';
+  function updateNavTask(force = false) {
+    if (cleanedUp) return;
+    const obj = currentObjective();
+    const goal = goalForObjective(obj);
+    const key = [obj.kind, obj.code || '', obj.floor || '', state.floor, state.done.size, state.open.size, getLang(), goal ? 1 : 0].join('|');
+    if (force || key !== lastNavKey) {
+      lastNavKey = key;
+      navMetaEl.textContent = t('ux.floorProg', { n: state.floor, d: state.done.size, t: roomsAll.length });
+      if (goal) {
+        navTextEl.textContent = t('ux.nav', { goal: goal.label });
+        navEl.classList.remove('is-done');
+      } else {
+        navTextEl.textContent = t('ux.goDone');
+        navEl.classList.add('is-done');
+      }
+      panelSlimText.textContent = `📍 ${obj.title || obj.label || ''}`;
+      if (goal) nearCtaSub.textContent = goal.sub;
+      guide.setGoal(goal);
+    }
+    if (goal) {
+      const ap = avatar.root.position;
+      const d = Math.hypot(goal.x - ap.x, goal.z - ap.z);
+      const near = d <= goal.near;
+      const nk = goal.kind + (near ? '1' : '0') + '|' + goal.sub;
+      if (nk !== nearKey) {
+        nearKey = nk;
+        nearCta.hidden = !near;
+        nearCta.classList.toggle('on', near);
+        nearCta.dataset.kind = goal.kind;
+        nearCta.dataset.sub = goal.sub;
+      }
+    } else if (nearKey !== 'none') {
+      nearKey = 'none';
+      nearCta.hidden = true;
+      nearCta.classList.remove('on');
+    }
+    guide.update(goal, avatar.root.position, state.floor);
+  }
+  nearCta.addEventListener('click', () => {
+    const obj = currentObjective();
+    sfx.sfxTap();
+    try { nearCta.blur(); } catch (_) {}
+    if (obj.kind === 'quiz') openQuiz(obj.code);
+    else if (obj.kind === 'enter') enterClass(obj.code);
+    else if (obj.kind === 'stairs') goUp();
+    else if (obj.kind === 'exit') doExit();
+    else if (obj.kind === 'done') leave();
+  });
 
   function renderPanel() {
     const nc = nextClass();
@@ -773,7 +940,7 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
   // ---------- 클릭(레이캐스트) ----------
   let downPt = null;
   const dom = engine.renderer.domElement;
-  dom.addEventListener('pointerdown', (e) => { downPt = { x: e.clientX, y: e.clientY, t: Date.now() }; });
+  dom.addEventListener('pointerdown', (e) => { downPt = { x: e.clientX, y: e.clientY, t: Date.now() }; try { const ae = document.activeElement; if (ae && ae.blur && ae !== document.body) ae.blur(); } catch (_) {} });
   dom.addEventListener('pointerup', (e) => {
     if (!downPt) return;
     const moved = Math.hypot(e.clientX - downPt.x, e.clientY - downPt.y);
@@ -1010,8 +1177,28 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
     } else toast(t('voice.cameOut'));
     await ctx.sleep(80);
   }
+  function stopAllMotion() {
+    move.auto.active = false; move.keys.clear(); releasePad(); stopFreeWalk();
+    if (avatar.isMoving) avatar.cancelWalk();
+    if (pendingArrive) { const f = pendingArrive; pendingArrive = null; f(false); }
+  }
+  // 자연스러운 방향 명령 — "왼쪽으로가", "앞으로가", "뒤로가" (띄어쓰기 없어도) · 카메라 기준으로 계속 걷기
+  async function runDirCommand(dir, ctx) {
+    const vec = { left: [-1, 0], right: [1, 0], forward: [0, 1], back: [0, -1] }[dir];
+    if (!vec) return;
+    if (isModalOpen()) return;
+    move.keys.clear(); releasePad();
+    const labelKey = { left: 'voice.dirLeft', right: 'voice.dirRight', forward: 'voice.dirForward', back: 'voice.dirBack' }[dir];
+    if (labelKey) stageToast(t(labelKey), 900);
+    move.auto = { active: true, x: vec[0], y: vec[1], until: performance.now() + 950 };
+    await ctx.sleep(950);
+    move.auto.active = false;
+    if (!ctx.cancelled()) { await ctx.sleep(90); }
+  }
 
   async function runOneCommand(cmd, ctx) {
+    if (cmd.type === 'stop') { stopAllMotion(); queue.cancel(); toast(t('voice.stopped')); await ctx.sleep(100); return; }
+    if (cmd.type === 'dir') { await runDirCommand(cmd.dir, ctx); return; }
     if (cmd.type === 'stand') {
       if (avatar.isSeated) { const room = insideRoom(); avatar.standUp(floorY(room ? room.floor : state.floor)); }
       else { avatar.play('stand'); }
@@ -1060,6 +1247,7 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
     const heardEl = panel.querySelector('#pg-voice-heard');
     if (heardEl) heardEl.textContent = t('voice.heard', { text: txt });
     sfx.sfxTap();
+    try { vcmdInput && vcmdInput.blur(); } catch (_) {} // 입력 후 바로 자판 이동이 되도록 포커스 해제
     handleCommand(txt, txt);
   }
   renderVcmdChips();
@@ -1067,7 +1255,7 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
   if (vcmdSend) vcmdSend.setAttribute('aria-label', t('vmode.run'));
   if (vcmdMic) { vcmdMic.setAttribute('aria-label', t('vmode.mic')); vcmdMic.title = t('vmode.mic'); }
   if (moveHintEl) moveHintEl.textContent = t('vmode.moveHint');
-  vcmdSend?.addEventListener('click', () => submitVcmd(vcmdInput.value));
+  vcmdSend?.addEventListener('click', () => { submitVcmd(vcmdInput.value); try { vcmdSend.blur(); } catch (_) {} });
   vcmdInput?.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); submitVcmd(vcmdInput.value); } });
   vcmdMic?.addEventListener('click', toggleVoice);
   const vmode = mountModeToggle(vmodeHost, {
@@ -1075,69 +1263,148 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
     onChange: (m) => { if (m === 'key') { try { vcmdInput && vcmdInput.blur(); } catch (_) {} } },
   });
 
-  // 자판 모드: 방향키 + 터치 패드로 등록 지점 사이를 정밀하게 걷기
-  function nearestDoorCode(fl, x) {
-    let best = null, bd = 1e9;
-    roomsOnFloor(fl).forEach((r) => { const d = Math.abs(school.layout[r.code].doorX - x); if (d < bd) { bd = d; best = r.code; } });
-    return best || ((roomsOnFloor(fl)[0] || {}).code || null);
-  }
-  function kbdStep(dir) {
-    if (cleanedUp) return;
-    queue.cancel();
-    if (avatar.isSeated) standNow();
-    if (avatar.isMoving) return;
-    const fl = state.floor;
-    const ap = avatar.root.position;
-    const room = insideRoom();
-    const cor = [...roomsOnFloor(fl).map((r) => ({ id: `cor_${fl}_${r.code}`, code: r.code, x: school.layout[r.code].doorX })), { id: `cor_${fl}_L`, code: null, x: -12.4 }, { id: `cor_${fl}_R`, code: null, x: 12.4 }].sort((a, b) => a.x - b.x);
-    camModeOverride = null;
-    if (dir === 'left' || dir === 'right') {
-      if (room) { goTo(`cor_${fl}_${room.code}`, { speed: 3.2 }); return; }
-      if (ap.z < -1.25) { const code = nearestDoorCode(fl, ap.x); if (code) goTo(`cor_${fl}_${code}`, { speed: 3.2 }); return; }
-      let target = null;
-      if (dir === 'right') target = cor.find((n) => n.x > ap.x + 0.55);
-      else for (let i = cor.length - 1; i >= 0; i--) { if (cor[i].x < ap.x - 0.55) { target = cor[i]; break; } }
-      if (target) goTo(target.id, { speed: 3.4 });
-      return;
-    }
-    if (room) {
-      if (dir === 'up') {
-        const L = room;
-        goTo(`board_${L.code}`, { speed: 3.0, onArrive: () => { camModeOverride = 'board'; camTargetOverride = L.code; toast(t('voice.boardLook', { name: L.code })); } });
-      } else goTo(`cor_${fl}_${room.code}`, { speed: 3.2 });
-      return;
-    }
-    if (dir === 'up') {
-      if (ap.x > 12.2 && Math.abs(ap.z - 0.05) < 2.6) {
-        if (state.floor < lastFloor && state.stairsOpen[state.floor]) goUp(); else toast(t('voice.stairLocked'));
-        return;
-      }
-      if (state.floor === 3 && ap.x < -11.0) { if (state.exitOpen) doExit(); else toast(t('play.descExit')); return; }
-      const code = nearestDoorCode(fl, ap.x); if (!code) return;
-      if (ap.z <= -1.25) {
-        if (state.open.has(code) || state.done.has(code)) goTo(`room_${code}`, { speed: 3.0 });
-        else toast(t('play.lockedNext', { name: (nextClass() || { code }).code }));
-        return;
-      }
-      if (Math.abs(school.layout[code].doorX - ap.x) > 2.2) goTo(`cor_${fl}_${code}`, { speed: 3.2 });
-      else goTo(`door_${code}`, { speed: 3.0 });
-      return;
-    }
-    if (ap.z < -1.25) { const code = nearestDoorCode(fl, ap.x); if (code) goTo(`cor_${fl}_${code}`, { speed: 3.2 }); }
-  }
-  kbdPad.querySelectorAll('.kp-btn').forEach((b) => b.addEventListener('click', () => { sfx.sfxTap(); kbdStep(b.dataset.kdir); }));
+  // =========================================================================
+  // 자유 연속 이동 (자판 WASD·방향키 꾹 누르기 + 터치 패드 꾹 누르기)
+  // — 다른 5개 3D 사이트와 동일: keys.add(e.code) / e.code 라 한글 IME 상태에서도 작동
+  // =========================================================================
   const KDIR_KEYS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', KeyW: 'up', KeyS: 'down', KeyA: 'left', KeyD: 'right' };
-  function onKbdKey(e) {
+  const PAD_DIRS = { up: [0, 1], down: [0, -1], left: [-1, 0], right: [1, 0] };
+  const move = { keys: new Set(), pad: { active: false, x: 0, y: 0, timer: 0 }, auto: { active: false, x: 0, y: 0, until: 0 }, speed: 3.2, moving: false, lastTs: 0 };
+  function camBasis() {
+    const cam = engine.camera; const tgt = orbit.state.target;
+    let fx = tgt.x - cam.position.x, fz = tgt.z - cam.position.z;
+    const len = Math.hypot(fx, fz) || 1; fx /= len; fz /= len;
+    return { fx, fz, rx: -fz, rz: fx };
+  }
+  function roomAtXZ(x, z, fl = state.floor) {
+    if (z >= -1.96) return null;
+    return roomsOnFloor(fl).find((r) => { const L = school.layout[r.code]; return Math.abs(x - L.cx) <= L.roomW / 2 + 0.04; }) || null;
+  }
+  // 복도·교실 벽/문 통과 규칙 — 열린 문(open/done)으로만 교실 안팎을 자유롭게 걸을 수 있음
+  function clampFreePos(nx, nz) {
+    const cur = avatar.root.position;
+    const fl = state.floor;
+    const wasRoom = cur.z < -1.96 ? roomAtXZ(cur.x, cur.z, fl) : null;
+    const passable = (r) => state.open.has(r.code) || state.done.has(r.code);
+    if (wasRoom) {
+      const L = school.layout[wasRoom.code];
+      const minX = L.cx - L.roomW / 2 + 0.42, maxX = L.cx + L.roomW / 2 - 0.42;
+      if (nz >= -1.72) {
+        if (passable(wasRoom) && Math.abs(nx - L.doorX) <= 0.42) return { x: clamp(nx, L.doorX - 0.42, L.doorX + 0.42), z: Math.min(nz, 1.62) };
+        return { x: clamp(nx, minX, maxX), z: -1.72 };
+      }
+      return { x: clamp(nx, minX, maxX), z: Math.max(-8.02, nz) };
+    }
+    const x = clamp(nx, -13.4, 13.25);
+    if (nz < -1.62) {
+      const doorRoom = roomsOnFloor(fl).find((r) => passable(r) && Math.abs(x - school.layout[r.code].doorX) <= 0.42);
+      if (doorRoom) { const L = school.layout[doorRoom.code]; return { x: clamp(x, L.doorX - 0.42, L.doorX + 0.42), z: Math.max(nz, -8.02) }; }
+      return { x, z: -1.62 };
+    }
+    return { x, z: Math.min(nz, 1.62) };
+  }
+  function stopFreeWalk() {
+    if (!move.moving) return;
+    move.moving = false;
+    if (!avatar.isMoving && avatar.animName === 'walk') avatar.stop();
+  }
+  function updateKeyMove() {
+    if (cleanedUp) return;
+    const nowTs = performance.now();
+    const rdt = move.lastTs ? Math.min(0.75, (nowTs - move.lastTs) / 1000) : 0.016;
+    move.lastTs = nowTs;
+    const k = move.keys;
+    let ix = 0, iz = 0;
+    if (k.has('KeyW') || k.has('ArrowUp')) iz += 1;
+    if (k.has('KeyS') || k.has('ArrowDown')) iz -= 1;
+    if (k.has('KeyD') || k.has('ArrowRight')) ix += 1;
+    if (k.has('KeyA') || k.has('ArrowLeft')) ix -= 1;
+    if (move.pad.active) { ix += move.pad.x; iz += move.pad.y; }
+    if (move.auto.active) {
+      if (performance.now() > move.auto.until) move.auto.active = false;
+      else { ix += move.auto.x; iz += move.auto.y; }
+    }
+    if (ix === 0 && iz === 0) { stopFreeWalk(); return; }
+    if (isModalOpen()) { move.keys.clear(); move.pad.active = false; move.auto.active = false; stopFreeWalk(); return; }
+    if (queue.busy && !move.auto.active) queue.cancel();
+    if (pendingArrive) { const f = pendingArrive; pendingArrive = null; f(false); }
+    if (avatar.isMoving) avatar.cancelWalk();
+    if (avatar.isSeated) standNow();
+    curNode = null;
+    camModeOverride = null;
+    const b = camBasis();
+    let wx = b.rx * ix + b.fx * iz, wz = b.rz * ix + b.fz * iz;
+    const l = Math.hypot(wx, wz) || 1; wx /= l; wz /= l;
+    const step = move.speed * rdt;
+    const cur = avatar.root.position;
+    const c = clampFreePos(cur.x + wx * step, cur.z + wz * step);
+    const moved = Math.hypot(c.x - cur.x, c.z - cur.z);
+    if (moved > 0.0004) {
+      avatar.root.position.x = c.x; avatar.root.position.z = c.z;
+      avatar.faceTo(c.x + wx, c.z + wz, true);
+      if (avatar.animName !== 'walk') avatar.play('walk');
+      move.moving = true;
+    } else if (move.moving) stopFreeWalk();
+    const ny = avatar.root.position.y;
+    const nf = ny >= floorY(3) - 0.05 ? 3 : (ny >= floorY(2) - 0.05 ? 2 : 1);
+    if (nf !== state.floor) { state.floor = nf; updateHud(); renderPanel(); syncSchool(); }
+  }
+  function releasePad() {
+    move.pad.active = false; move.pad.x = 0; move.pad.y = 0;
+    clearTimeout(move.pad.timer);
+    kbdPad.querySelectorAll('.kp-btn.active').forEach((b) => b.classList.remove('active'));
+  }
+  function onFreeKeyDown(e) {
     if (cleanedUp || e.ctrlKey || e.metaKey || e.altKey) return;
     const tg = e.target && e.target.tagName ? e.target.tagName.toLowerCase() : '';
     if (tg === 'input' || tg === 'textarea' || tg === 'select' || (e.target && e.target.isContentEditable)) return;
-    if (isModalOpen()) return;
-    const dir = KDIR_KEYS[e.code]; if (!dir) return;
-    if (getControlMode() !== 'key') return;
-    e.preventDefault();
-    kbdStep(dir);
+    if (!KDIR_KEYS[e.code]) return;
+    move.keys.add(e.code);
+    if (e.code.startsWith('Arrow')) e.preventDefault();
   }
-  window.addEventListener('keydown', onKbdKey);
+  function onFreeKeyUp(e) { move.keys.delete(e.code); }
+  function onFreeBlur() { move.keys.clear(); releasePad(); }
+  window.addEventListener('keydown', onFreeKeyDown);
+  window.addEventListener('keyup', onFreeKeyUp);
+  window.addEventListener('blur', onFreeBlur);
+
+  let padHold = null;
+  kbdPad.querySelectorAll('.kp-btn').forEach((btn) => {
+    const dir = btn.dataset.kdir; const v = PAD_DIRS[dir]; if (!v) return;
+    btn.addEventListener('pointerdown', (e) => {
+      e.preventDefault(); sfx.sfxTap();
+      if (isModalOpen()) return;
+      clearTimeout(move.pad.timer);
+      move.pad.active = true; move.pad.x = v[0]; move.pad.y = v[1];
+      padHold = { dir, startT: performance.now() };
+      btn.classList.add('active');
+      try { btn.setPointerCapture && btn.setPointerCapture(e.pointerId); } catch (_) {}
+    });
+    const end = () => {
+      btn.classList.remove('active');
+      if (!padHold || padHold.dir !== dir) return;
+      const held = performance.now() - padHold.startT; padHold = null;
+      if (held < 180) {
+        // 톡 누르면 한 걸음 — 잠깐 계속 걷기
+        clearTimeout(move.pad.timer);
+        move.pad.timer = setTimeout(() => { if (!padHold) { move.pad.active = false; move.pad.x = 0; move.pad.y = 0; } }, 280);
+      } else { move.pad.active = false; move.pad.x = 0; move.pad.y = 0; }
+    };
+    btn.addEventListener('pointerup', end);
+    btn.addEventListener('pointercancel', () => { btn.classList.remove('active'); if (padHold && padHold.dir === dir) { padHold = null; move.pad.active = false; move.pad.x = 0; move.pad.y = 0; } });
+    btn.addEventListener('pointerleave', () => { if (padHold && padHold.dir === dir) { padHold = null; move.pad.active = false; move.pad.x = 0; move.pad.y = 0; } });
+    btn.addEventListener('click', () => { try { btn.blur(); } catch (_) {} });
+    btn.addEventListener('contextmenu', (e) => e.preventDefault());
+  });
+  // 이전 버전 호환: kbdStep(dir) 한 번 호출 = 반짝 계속 걷기(320ms)
+  function kbdStep(dir) {
+    const v = PAD_DIRS[dir]; if (!v) return;
+    clearTimeout(move.pad.timer);
+    move.pad.active = true; move.pad.x = v[0]; move.pad.y = v[1];
+    move.pad.timer = setTimeout(() => { if (!padHold) { move.pad.active = false; move.pad.x = 0; move.pad.y = 0; } }, 320);
+  }
+  // 자판 입력 후에도 바로 걷도록: 버튼 클릭·3D 화면 클릭 시 포커스를 해제
+  vmodeHost.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { try { b.blur(); } catch (_) {} }));
 
   // ---------- 나가기 ----------
   function leave() {
@@ -1157,10 +1424,14 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
 
   // ---------- 엔진 루프 ----------
   let visFloor = state.floor;
+  let navAcc = 0;
   engine.onUpdate((dt, t, realDt) => {
+    updateKeyMove();
     avatar.update(dt, t, realDt);
     school.update(dt, t);
     updateCamera(dt, realDt);
+    navAcc += dt;
+    if (navAcc > 0.1) { navAcc = 0; updateNavTask(); }
     const y = avatar.root.position.y;
     const vf = y >= floorY(3) - 0.02 ? 3 : (y >= floorY(2) - 0.02 ? 2 : 1);
     if (vf !== visFloor) { visFloor = vf; }
@@ -1196,9 +1467,12 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
   else { restoreOrInit(); startGame(); showNameModal(); }
   // 이름 모달에서 입력 완료 시 restoreOrInit + startGame 재호출됨
   window.__hyPlay = {
-    state, school, avatar, engine, orbit, plans, roomsAll, queue, vmode, seats: school.seats,
+    state, school, avatar, engine, orbit, plans, roomsAll, queue, vmode, seats: school.seats, move, guide,
     get nextClass() { return nextClass(); }, get curNode() { return curNode; }, get quizOpen() { return quizOpen; },
-    actions: { openQuiz, enterClass, goUp, doExit, handleCommand, goTo, leave, findPath, syncSchool, kbdStep, standNow, parseChain: (text) => parseCommandChain(text, roomsAll) },
+    get navText() { return navTextEl ? navTextEl.textContent : ''; },
+    get nearCta() { return { hidden: nearCta.hidden, kind: nearCta.dataset.kind || '', sub: nearCtaSub.textContent }; },
+    get panelCollapsed() { return panel.classList.contains('m-collapsed'); },
+    actions: { openQuiz, enterClass, goUp, doExit, handleCommand, goTo, leave, findPath, syncSchool, kbdStep, standNow, updateNavTask, parseChain: (text) => parseCommandChain(text, roomsAll) },
   };
 
   function cleanup() {
@@ -1206,7 +1480,11 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
     cleanedUp = true;
     clearInterval(timerId);
     try { queue.cancel(); } catch (_) {}
-    window.removeEventListener('keydown', onKbdKey);
+    window.removeEventListener('keydown', onFreeKeyDown);
+    window.removeEventListener('keyup', onFreeKeyUp);
+    window.removeEventListener('blur', onFreeBlur);
+    window.removeEventListener('resize', onWinResize);
+    clearTimeout(move.pad.timer);
     try { recog && recog.stop(); } catch (_) {}
     orbit.dispose();
     engine.dispose();

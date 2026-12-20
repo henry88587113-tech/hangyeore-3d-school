@@ -558,7 +558,7 @@ body.play-mode { overflow: hidden; }
 }
 
 
-/* ---------- WebGL 안전 화면 (20261220-vmove1) ---------- */
+/* ---------- WebGL 안전 화면 (20261220-uxfix1) ---------- */
 .webgl-fallback { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px 16px; box-sizing: border-box; background: linear-gradient(180deg, #eef5ff, #dceaff); }
 .webgl-fallback-card { width: 100%; max-width: 590px; background: #fff; border: 1.5px solid var(--line); border-radius: 26px; padding: 30px 22px; text-align: center; box-shadow: var(--shadow); }
 .webgl-fallback-emoji { width: 78px; height: 78px; margin: 0 auto 12px; border-radius: 22px; background: linear-gradient(145deg, #3b82f6, #1e3a8a); color: #fff; font-weight: 900; font-size: 28px; display: grid; place-items: center; box-shadow: 0 8px 20px rgba(37, 99, 235, .35); }
@@ -570,7 +570,7 @@ body.play-mode { overflow: hidden; }
 .webgl-fallback-note a { color: var(--blue); font-weight: 800; text-decoration: underline; }
 @media (min-width: 560px) { .webgl-fallback-btns { flex-direction: row; } .webgl-fallback-btns .btn { flex: 1; } }
 
-/* ================= 공통 2모드 조작 · 정밀 연속 이동 (20261220-vmove1) ================= */
+/* ================= 공통 2모드 조작 · 정밀 연속 이동 (20261220-uxfix1) ================= */
 .vmode-bar { position: absolute; left: 50%; top: 54px; transform: translateX(-50%); display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: rgba(8,20,44,.84); border: 1px solid rgba(255,255,255,.2); backdrop-filter: blur(8px); box-shadow: 0 6px 18px rgba(0,0,0,.28); z-index: 11; }
 .vmode-bar .vm-btn { border: 0; background: transparent; color: #dbe7ff; font-weight: 900; font-size: 12.5px; padding: 8px 13px; border-radius: 999px; white-space: nowrap; cursor: pointer; opacity: .8; }
 .vmode-bar .vm-btn.on { opacity: 1; }
@@ -619,6 +619,66 @@ body.vmode-key .vcmd-dock { display: none; }
 body.vmode-voice #toast-root { bottom: 168px; }
 @media (max-width: 720px) { body.vmode-voice #toast-root { bottom: 104px; } }
 
-/* ================= 인라인 SVG 아이콘 (✕ / ↻ 유니코드 글리프 대체 · 20261220-vmove1) ================= */
+/* ================= 인라인 SVG 아이콘 (✕ / ↻ 유니코드 글리프 대체 · 20261220-uxfix1) ================= */
 .ic-svg { display: inline-block; vertical-align: -0.16em; flex: none; pointer-events: none; }
 .x .ic-svg, .modal-close .ic-svg, .ch-x .ic-svg, .vp-close .ic-svg { vertical-align: -0.14em; }
+
+/* ================= 20261220-uxfix1 — 모바일 심플 내비게이션 + 연속 자판 ================= */
+.nav-task { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 9; display: flex; align-items: center; gap: 8px; max-width: min(640px, calc(100% - 280px)); background: linear-gradient(135deg, rgba(30,58,138,.95), rgba(37,99,235,.95)); color: #fff; border: 1.5px solid rgba(255,255,255,.35); border-radius: 999px; padding: 8px 15px; box-shadow: 0 8px 22px rgba(0,0,0,.32); backdrop-filter: blur(6px); pointer-events: none; }
+.nav-task .nt-main { font-weight: 900; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nav-task .nt-meta { flex: none; font-weight: 900; font-size: 11px; color: #ffe28a; background: rgba(0,0,0,.2); border-radius: 999px; padding: 3px 8px; white-space: nowrap; }
+.nav-task.is-done { background: linear-gradient(135deg, #16a566, #0c7a4c); }
+.progress-chips { top: 52px; }
+.vmode-bar { top: 86px; }
+.near-cta { position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%); z-index: 12; display: flex; flex-direction: column; align-items: center; gap: 1px; border: 0; border-radius: 999px; padding: 13px 26px; background: linear-gradient(135deg, #ffcf5a, #f59e0b); color: #3d2500; font-weight: 900; font-size: 17px; box-shadow: 0 10px 26px rgba(0,0,0,.42), 0 0 0 5px rgba(255,207,90,.28); animation: nearPop .25s ease-out; white-space: nowrap; max-width: 92vw; }
+.near-cta[hidden] { display: none; }
+.near-cta .nc-sub { font-size: 11.5px; font-weight: 800; color: #5b3a00; opacity: .92; }
+@keyframes nearPop { from { transform: translateX(-50%) translateY(8px) scale(.9); opacity: 0 } to { transform: translateX(-50%) translateY(0) scale(1); opacity: 1 } }
+.panel-slim { display: none; }
+@media (max-width: 980px) {
+  .nav-task { top: 8px; left: 8px; right: 8px; transform: none; max-width: none; justify-content: space-between; padding: 7px 12px; }
+  .nav-task .nt-main { font-size: 12.5px; }
+  .floor-badge, .progress-chips, .exit-hint, .assistant-bubble, .move-hint { display: none !important; }
+  .play-panel { max-height: 52vh; }
+  .play-panel.m-collapsed { display: none; }
+  .panel-slim { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; width: 100%; border: 0; border-top: 3px solid #ffcf5a; background: #fff; padding: 11px 13px; font-weight: 900; font-size: 12.5px; color: var(--navy); text-align: left; box-shadow: 0 -6px 20px rgba(0,0,0,.25); z-index: 21; }
+  .panel-slim .ps-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .panel-slim .ps-act { flex: none; color: var(--blue); font-size: 12px; white-space: nowrap; }
+  .panel-slim.is-open { border-radius: 18px 18px 0 0; }
+  /* 말로 바 · 자판 방향 패드 — 하단 구석에 작고 반투명하게 (아바타·중앙 복도 절대 가리지 않음) */
+  .vmode-bar { top: auto; left: 8px; bottom: 58px; transform: none; padding: 2px; background: rgba(8,20,44,.62); border-color: rgba(255,255,255,.16); box-shadow: 0 4px 12px rgba(0,0,0,.22); opacity: .92; }
+  .vmode-bar .vm-btn { font-size: 10.5px; padding: 6px 8px; }
+  .vcmd-dock { left: 8px; bottom: 98px; transform: none; width: min(290px, calc(100vw - 16px)); padding: 5px; gap: 3px; border-radius: 14px; border-width: 1.5px; background: rgba(255,255,255,.84); box-shadow: 0 6px 18px rgba(0,0,0,.22); backdrop-filter: blur(6px); }
+  .vcmd-input { padding: 7px 10px; font-size: 12px; }
+  .vcmd-send, .vcmd-mic { padding: 7px 9px; font-size: 12px; }
+  .vcmd-chips { display: none; }
+  .kbd-pad { left: auto; right: 8px; bottom: 58px; grid-template-columns: repeat(3, 36px); grid-template-rows: repeat(3, 36px); gap: 2px; padding: 5px; border-radius: 16px; background: rgba(8,20,44,.58); opacity: .9; box-shadow: 0 4px 12px rgba(0,0,0,.22); }
+  .kbd-pad .kp-btn { border-radius: 11px; font-size: 14px; touch-action: none; }
+  .kbd-pad .kp-btn.active { background: rgba(255,207,90,.55); color: #3d2500; }
+  .kbd-pad .kp-mid { font-size: 9.5px; }
+  .near-cta { bottom: 116px; font-size: 15.5px; padding: 11px 20px; }
+  .near-cta .nc-sub { font-size: 10.5px; }
+  body.vmode-voice .near-cta { bottom: 164px; }
+  body.vmode-key .near-cta { bottom: 196px; }
+  #toast-root { bottom: 170px; }
+  body.vmode-key #toast-root { bottom: 118px; }
+  .stage-toast { font-size: 16px; padding: 12px 18px; }
+}
+
+/* 황금 레퍼런스(독도 전시관) 모바일 비율 통일 — 좌하단 방향 패드 · 우하단 빠른 칩 · 하단 중앙 슬림 모드 토글 */
+.quick-chips { display: none; }
+@media (max-width: 980px) {
+  .kbd-pad { left: 8px !important; right: auto !important; bottom: 58px !important; }
+  .vmode-bar { left: 50% !important; bottom: 10px !important; transform: translateX(-50%) !important; opacity: .94; }
+  .vmode-bar .vm-btn { font-size: 10px; padding: 5px 8px; }
+  .quick-chips { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; position: absolute; right: 8px; bottom: 58px; z-index: 9; max-height: 210px; }
+  .quick-chip { display: inline-flex; align-items: center; gap: 4px; border: 0; border-radius: 999px; background: rgba(255,255,255,.92); color: #1e3a8a; font-weight: 900; font-size: 11px; padding: 6px 10px; box-shadow: 0 3px 10px rgba(0,0,0,.24); white-space: nowrap; backdrop-filter: blur(4px); }
+  .quick-chip .qc-ic { font-size: 11px; }
+  .quick-chip.done { background: rgba(214,250,232,.94); color: #0b7a4c; }
+  .quick-chip.open { background: rgba(255,236,179,.96); color: #5b3a00; }
+  .quick-chip.now { background: linear-gradient(135deg,#2563eb,#1d4ed8); color: #fff; box-shadow: 0 4px 12px rgba(37,99,235,.4); }
+  .quick-chip:active { transform: scale(.95); }
+  .vcmd-dock { bottom: 98px !important; }
+  body.vmode-voice .near-cta { bottom: 164px; }
+  body.vmode-key .near-cta { bottom: 196px; }
+}

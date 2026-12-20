@@ -1,5 +1,5 @@
 // 한겨레중학교 3D 반탈출 — 음성 명령 (SpeechRecognition ko-KR) 파서·헬퍼
-import { splitChain } from './action-queue.js?v=20261220-uxfix1';
+import { splitChain } from './action-queue.js?v=20261220-p0fix1';
 const SR = typeof window !== 'undefined' ? (window.SpeechRecognition || window.webkitSpeechRecognition) : null;
 
 export function speechSupported() { return !!SR; }

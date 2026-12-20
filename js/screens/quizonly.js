@@ -1,10 +1,10 @@
 // 한겨레중학교 3D 반탈출 — 📝 문제 풀이만 모드 (이동·계단 없이 1~3학년 5과목 문제에 집중)
-import { t, getLang, esc } from '../core/i18n.js?v=20261220-uxfix1';
-import { toast, fmtTime, shuffle, openModal, closeModal } from '../core/ui.js?v=20261220-uxfix1';
-import { QUESTIONS } from '../data/questions.js?v=20261220-uxfix1';
-import { SUBJECTS, SUBJECT_IDS, floorInfo } from '../data/school.js?v=20261220-uxfix1';
-import * as sfx from '../core/sfx.js?v=20261220-uxfix1';
-import * as store from '../core/store.js?v=20261220-uxfix1';
+import { t, getLang, esc } from '../core/i18n.js?v=20261220-p0fix1';
+import { toast, fmtTime, shuffle, openModal, closeModal } from '../core/ui.js?v=20261220-p0fix1';
+import { QUESTIONS } from '../data/questions.js?v=20261220-p0fix1';
+import { SUBJECTS, SUBJECT_IDS, floorInfo } from '../data/school.js?v=20261220-p0fix1';
+import * as sfx from '../core/sfx.js?v=20261220-p0fix1';
+import * as store from '../core/store.js?v=20261220-p0fix1';
 
 const PER_SUBJECT = 3; // 학년당 15문항 = 5과목 × 3문항
 
@@ -84,7 +84,7 @@ export function mountQuizOnly(root, { query = {} } = {}) {
       startQuiz();
     });
     wrap.querySelector('#qo-how').addEventListener('click', async () => {
-      const { openHowTo } = await import('./common.js?v=20261220-uxfix1'); openHowTo();
+      const { openHowTo } = await import('./common.js?v=20261220-p0fix1'); openHowTo();
     });
   }
 

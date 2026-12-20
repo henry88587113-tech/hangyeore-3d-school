@@ -1,18 +1,18 @@
 // 한겨레중학교 3D 반탈출 — 3D 플레이 화면 (교실·복도·진짜 계단 이동 + 문제 풀이 + 음성 명령 + 폴백 칩)
-import { createEngine, attachOrbit, THREE } from '../three/engine.js?v=20261220-uxfix1';
-import { createSchool, floorY, H_FLOOR, COR_H, ROOM_H } from '../three/school3d.js?v=20261220-uxfix1';
-import { createAvatar } from '../three/avatar.js?v=20261220-uxfix1';
-import { t, getLang, esc } from '../core/i18n.js?v=20261220-uxfix1';
-import { openModal, closeModal, isModalOpen, toast, fmtTime, shuffle, ICON_X } from '../core/ui.js?v=20261220-uxfix1';
-import { buildRoundPlan, QUESTIONS } from '../data/questions.js?v=20261220-uxfix1';
-import { SUBJECTS, subjectById, floorInfo, SUBJECT_IDS } from '../data/school.js?v=20261220-uxfix1';
-import * as sfx from '../core/sfx.js?v=20261220-uxfix1';
-import * as store from '../core/store.js?v=20261220-uxfix1';
-import { speechSupported, createRecognizer, parseCommand, parseCommandChain } from '../core/voice.js?v=20261220-uxfix1';
-import { createActionQueue } from '../core/action-queue.js?v=20261220-uxfix1';
-import { mountModeToggle, getControlMode } from '../core/control-mode.js?v=20261220-uxfix1';
-import { triggerInstall } from '../core/pwa.js?v=20261220-uxfix1';
-import { reportWebGLError, showWebGLFallback } from '../core/webgl-fallback.js?v=20261220-uxfix1';
+import { createEngine, attachOrbit, THREE } from '../three/engine.js?v=20261220-p0fix1';
+import { createSchool, floorY, H_FLOOR, COR_H, ROOM_H } from '../three/school3d.js?v=20261220-p0fix1';
+import { createAvatar } from '../three/avatar.js?v=20261220-p0fix1';
+import { t, getLang, esc } from '../core/i18n.js?v=20261220-p0fix1';
+import { openModal, closeModal, isModalOpen, toast, fmtTime, shuffle, ICON_X } from '../core/ui.js?v=20261220-p0fix1';
+import { buildRoundPlan, QUESTIONS } from '../data/questions.js?v=20261220-p0fix1';
+import { SUBJECTS, subjectById, floorInfo, SUBJECT_IDS } from '../data/school.js?v=20261220-p0fix1';
+import * as sfx from '../core/sfx.js?v=20261220-p0fix1';
+import * as store from '../core/store.js?v=20261220-p0fix1';
+import { speechSupported, createRecognizer, parseCommand, parseCommandChain } from '../core/voice.js?v=20261220-p0fix1';
+import { createActionQueue } from '../core/action-queue.js?v=20261220-p0fix1';
+import { mountModeToggle, getControlMode } from '../core/control-mode.js?v=20261220-p0fix1';
+import { triggerInstall } from '../core/pwa.js?v=20261220-p0fix1';
+import { reportWebGLError, showWebGLFallback } from '../core/webgl-fallback.js?v=20261220-p0fix1';
 
 const VOICE_CHIPS = [
   ['voice.cmdStairs', '계단 올라가'], ['voice.cmdFloor2', '2층 가'], ['voice.cmdFloor3', '3층 가'],
@@ -185,6 +185,7 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
       <div class="assistant-bubble hide" id="pg-bubble"></div>
       <button type="button" class="near-cta" id="pg-nearcta" hidden><span class="nc-main">👆 클릭하세요</span><span class="nc-sub" id="pg-nearcta-sub"></span></button>
       <div class="quick-chips" id="pg-quick" aria-label="빠른 이동"></div>
+      <button type="button" class="room-out-btn" id="pg-roomout" hidden>${esc(t('ux.roomOut'))}</button>
       <div class="fade-cover" id="pg-fade"></div>
       <div class="stage-toast" id="pg-stagetoast"></div>
     </div>
@@ -216,6 +217,7 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
   const panelSlim = root.querySelector('#pg-panelslim');
   const panelSlimText = root.querySelector('#pg-panelslim-text');
   const panelSlimAct = root.querySelector('#pg-panelslim-act');
+  const roomOutBtn = root.querySelector('#pg-roomout');
 
   // ---------- 모바일 심플 내비게이션: 하단 패널은 기본 접힘(1줄 슬림 바 + ▲ 펼치기) ----------
   let panelExpanded = false;
@@ -376,10 +378,10 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
     if (avatar.isMoving) {
       if (!force) return false;
       avatar.cancelWalk();
-      curNode = nearestNode(avatar.root.position);
+      curNode = null;
     }
     if (!nodes.has(nodeId)) return false;
-    if (!curNode || !nodes.has(curNode)) curNode = nearestNode(avatar.root.position);
+    if (!curNode || !nodes.has(curNode)) curNode = resolveStartNode();
     const path = findPath(curNode, nodeId);
     if (!path) return null;
     if (path.length === 1) { curNode = nodeId; onArrive && onArrive(); return true; }
@@ -393,13 +395,28 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
     nodes.forEach((p, id) => { const d = p.distanceToSquared(pos); if (d < bd) { bd = d; best = id; } });
     return best;
   }
+  // 자유 이동(자판·D패드) 뒤에는 curNode 가 비어 있음 — 교실 안이면 의자 노드(seat)가 아니라 교실 노드에서 출발해야
+  // 문으로 바로 나가 다음 반으로 걸어갈 수 있음.
+  function resolveStartNode() {
+    if (curNode && nodes.has(curNode)) return curNode;
+    const ap = avatar.root.position;
+    if (ap.z < -2.05) {
+      const room = roomOfAvatar();
+      if (room && nodes.has(`room_${room.code}`)) return `room_${room.code}`;
+    }
+    return nearestNode(ap);
+  }
 
   // ---------- 카메라 모드 ----------
   let curCamMode = 'corridor';
   let camTrans = 0;
+  let corridorSnap = false;       // 교실에서 막 나왔을 때 복도 카메라 각도를 기본(복도 길 방향)으로 빠르게 복귀
   let camModeOverride = null;      // 'board'
   let camTargetOverride = null;
   const _tv = new THREE.Vector3();
+  const _roomCamGoal = new THREE.Vector3();
+  const _roomTgtGoal = new THREE.Vector3();
+  const _offV = new THREE.Vector3();
 
   function roomOfAvatar() {
     const L = Object.values(school.layout).find((x) => Math.abs(x.cx - avatar.root.position.x) < x.roomW / 2 + 0.3 && Math.abs(floorY(x.floor) - avatar.root.position.y) < 1.6);
@@ -417,19 +434,43 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
     const rdt = Math.max(dt, realDt || dt);
     let mode = 'corridor';
     if (camModeOverride === 'board') mode = 'board';
-    else if (ap.z < -2.25) mode = 'room';
+    else if (ap.z < -1.65 && roomOfAvatar()) mode = 'room';
     else if (state.floor === 3 && ap.x < -11.2 && Math.abs(ap.y - floorY(3)) < 1.2) mode = 'exit';
-    if (mode !== curCamMode) { curCamMode = mode; camTrans = 0; }
+    if (mode !== curCamMode) {
+      if (curCamMode === 'room' && mode === 'corridor') corridorSnap = true;
+      curCamMode = mode; camTrans = 0;
+    }
     camTrans = Math.min(1, camTrans + rdt * 2.4);
-    const k = Math.min(1, rdt * (mode === 'corridor' ? 3.4 : 3.2));
+    const k = Math.min(1, rdt * (mode === 'corridor' ? 3.4 : 3.6));
+
+    if (mode === 'room') {
+      // 교실 안 카메라 — 칠판 쪽(방 뒤)에서 문 쪽을 바라보는 고정 구도.
+      // 카메라가 책상·아바타를 따라 고정되어 있어 아바타가 어디에 있어도 절대 화면 밖으로 나가지 않고,
+      // 1-1 클리어 직후에도 아바타와 나갈 문이 한 화면에 함께 보임. D패드 방향도 화면 기준으로 일정함.
+      const L = roomOfAvatar() || boardRoom();
+      const x0 = L.cx - L.roomW / 2, x1 = L.cx + L.roomW / 2, y0 = floorY(L.floor);
+      const bias = -0.45 * clamp((ap.z + 7.0) / 3.0, 0.4, 1);
+      _roomCamGoal.set(L.cx, y0 + 2.55, -8.05);
+      _roomTgtGoal.set(clamp(ap.x + bias, x0 + 0.55, x1 - 0.55), y0 + 1.05, clamp(ap.z + 0.3, -7.95, -2.35));
+      _offV.copy(_roomCamGoal).sub(_roomTgtGoal);
+      const dGoal = Math.max(1.2, _offV.length());
+      const phiGoal = Math.acos(clamp(_offV.y / dGoal, -1, 1));
+      const thetaGoal = Math.atan2(_offV.x, _offV.z);
+      orbit.state.target.lerp(_roomTgtGoal, k);
+      orbit.state.phi += (phiGoal - orbit.state.phi) * Math.min(1, rdt * 6);
+      orbit.state.dist += (dGoal - orbit.state.dist) * Math.min(1, rdt * 6);
+      if (!orbit.isDragging()) orbit.state.theta += angDiff(orbit.state.theta, thetaGoal) * Math.min(1, rdt * 6);
+      orbit.apply();
+      const cam = engine.camera;
+      cam.position.x = clamp(cam.position.x, x0 + 0.35, x1 - 0.35);
+      cam.position.z = clamp(cam.position.z, -8.1, -2.3);
+      cam.position.y = clamp(cam.position.y, y0 + 0.8, y0 + ROOM_H - 0.12);
+      cam.lookAt(orbit.state.target);
+      return;
+    }
 
     let phi = 1.32, dist = isSmall ? 7.8 : 6.4, wantTheta = orbit.state.theta;
-    if (mode === 'room') {
-      // 교실 앞쪽 오른쪽 코너에서 칠판·교탁·책상·창문이 한눈에 보이는 구도
-      const L = roomOfAvatar() || boardRoom();
-      _tv.set(L.cx - 0.4, floorY(L.floor) + 1.2, -6.2);
-      phi = 1.3; dist = isSmall ? 5.0 : 4.45; wantTheta = 0.58;
-    } else if (mode === 'exit') {
+    if (mode === 'exit') {
       _tv.set(-13.25, floorY(3) + 1.45, 0);
       phi = 1.36; dist = isSmall ? 6.2 : 5.3; wantTheta = Math.PI / 2;
     } else if (mode === 'board') {
@@ -448,18 +489,17 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
     orbit.state.phi += (phi - orbit.state.phi) * Math.min(1, rdt * 3);
     orbit.state.dist += (dist - orbit.state.dist) * Math.min(1, rdt * 3);
     if (!orbit.isDragging()) {
-      // corridor: 사용자가 돌린 각도는 살짝 유지하되, 너무 벗어나면 기본 각도로
-      if (mode === 'corridor' && Math.abs(angDiff(orbit.state.theta, wantTheta)) > 2.2) orbit.state.theta += angDiff(orbit.state.theta, wantTheta) * Math.min(1, rdt * 1.6);
-      if (mode !== 'corridor') orbit.state.theta += angDiff(orbit.state.theta, wantTheta) * Math.min(1, rdt * 3);
+      const thDiff = angDiff(orbit.state.theta, wantTheta);
+      if (mode === 'corridor' && corridorSnap) {
+        // 교실 → 복도 전환: 복도 기본 카메라(아바타 옆에서 복도 길 방향)로 빠르게 복귀
+        orbit.state.theta += thDiff * Math.min(1, rdt * 7);
+        if (Math.abs(thDiff) < 0.06) corridorSnap = false;
+      } else if (mode === 'corridor' && Math.abs(thDiff) > 2.2) orbit.state.theta += thDiff * Math.min(1, rdt * 1.6);
+      if (mode !== 'corridor') orbit.state.theta += thDiff * Math.min(1, rdt * 3);
     }
     orbit.apply();
     const cam = engine.camera;
-    if (mode === 'room') {
-      const L = roomOfAvatar() || boardRoom(); const y0 = floorY(L.floor);
-      cam.position.x = clamp(cam.position.x, L.cx - L.roomW / 2 + 0.3, L.cx + L.roomW / 2 - 0.3);
-      cam.position.z = clamp(cam.position.z, -8.1, -2.3);
-      cam.position.y = clamp(cam.position.y, y0 + 0.7, y0 + ROOM_H - 0.15);
-    } else if (mode === 'board') {
+    if (mode === 'board') {
       const L = (camTargetOverride && school.layout[camTargetOverride]) || boardRoom(); const y0 = floorY(L.floor);
       cam.position.x = clamp(cam.position.x, L.cx - L.roomW / 2 + 0.3, L.cx + L.roomW / 2 - 0.3);
       cam.position.z = clamp(cam.position.z, -8.1, -2.3);
@@ -625,8 +665,27 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
       nearCta.hidden = true;
       nearCta.classList.remove('on');
     }
+    if (roomOutBtn) {
+      const inRoom = !!insideRoom();
+      roomOutBtn.hidden = !inRoom;
+      roomOutBtn.classList.toggle('on', inRoom);
+    }
     guide.update(goal, avatar.root.position, state.floor);
   }
+  function leaveRoomNow() {
+    const room = insideRoom();
+    if (!room || cleanedUp) return;
+    queue.cancel(); camModeOverride = null;
+    sfx.sfxTap();
+    const nodeId = `cor_${state.floor}_${room.code}`;
+    const ok = goTo(nodeId, { speed: 2.8 });
+    if (ok === null || ok === false) {
+      const p = nodes.get(nodeId);
+      if (p) { avatar.cancelWalk(); avatar.forceStand(floorY(state.floor)); avatar.root.position.copy(p); curNode = nodeId; }
+    }
+    updateNavTask(true);
+  }
+  roomOutBtn?.addEventListener('click', () => { try { roomOutBtn.blur(); } catch (_) {} leaveRoomNow(); });
   nearCta.addEventListener('click', () => {
     const obj = currentObjective();
     sfx.sfxTap();
@@ -678,7 +737,7 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
       if (nc && nc.code === code) { if (state.open.has(code)) enterClass(code); else openQuiz(code); return; }
       toast(t('play.lockedNext', { name: nc ? nc.code : '—' }));
       const node = `door_${code}`;
-      if (!avatar.isMoving && findPath(curNode || nearestNode(avatar.root.position), node)) goTo(node);
+      if (!avatar.isMoving && findPath(resolveStartNode(), node)) goTo(node);
     }));
     panel.querySelector('#pg-voice')?.addEventListener('click', toggleVoice);
     panel.querySelectorAll('.voice-chip').forEach((b) => b.addEventListener('click', () => {
@@ -714,7 +773,7 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
     if (state.open.has(code)) { enterClass(code); return; }
     // 문 앞으로 걸어가며 문제 시작
     if (!avatar.isMoving && nodes.has(`door_${code}`)) {
-      if (!curNode || !nodes.has(curNode)) curNode = nearestNode(avatar.root.position);
+      if (!curNode || !nodes.has(curNode)) curNode = resolveStartNode();
       if (findPath(curNode, `door_${code}`)) goTo(`door_${code}`);
     }
     const queue = (plans[code] && plans[code].length ? plans[code] : fallbackQueue(code)).slice(0, 5);
@@ -1025,7 +1084,7 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
   function floorOfNodeY(y) { return y >= floorY(3) - 0.05 ? 3 : (y >= floorY(2) - 0.05 ? 2 : 1); }
   function insideRoom() {
     const ap = avatar.root.position;
-    if (ap.z > -2.05) return null;
+    if (ap.z > -1.70) return null;
     return roomOfAvatar();
   }
   function standNow() {
@@ -1044,8 +1103,8 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
       if (!nodes.has(nodeId)) { resolve(false); return; }
       if (pendingArrive) { const f = pendingArrive; pendingArrive = null; f(false); }
       if (avatar.isSeated) standNow();
-      if (avatar.isMoving) { avatar.cancelWalk(); curNode = nearestNode(avatar.root.position); }
-      if (!curNode || !nodes.has(curNode)) curNode = nearestNode(avatar.root.position);
+      if (avatar.isMoving) { avatar.cancelWalk(); curNode = null; }
+      if (!curNode || !nodes.has(curNode)) curNode = resolveStartNode();
       const path = findPath(curNode, nodeId);
       if (!path) { resolve(false); return; }
       if (path.length === 1) { curNode = nodeId; try { onArrive && onArrive(); } catch (_) {} resolve(true); return; }
@@ -1101,7 +1160,7 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
     if (!floorsWithRooms.includes(nf) || nf === state.floor) { toast(t('play.floorArrive', { floor: state.floor })); return; }
     const first = roomsOnFloor(nf)[0];
     const target = first ? `door_${first.code}` : `cor_${nf}_R`;
-    if (!curNode || !nodes.has(curNode)) curNode = nearestNode(avatar.root.position);
+    if (!curNode || !nodes.has(curNode)) curNode = resolveStartNode();
     if (!findPath(curNode, target)) { toast(t('voice.stairLocked')); return; }
     const ok = await goToAsync(target, { speed: 2.7 });
     if (!ok) { toast(t('voice.noPath')); return; }
@@ -1281,24 +1340,56 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
     return roomsOnFloor(fl).find((r) => { const L = school.layout[r.code]; return Math.abs(x - L.cx) <= L.roomW / 2 + 0.04; }) || null;
   }
   // 복도·교실 벽/문 통과 규칙 — 열린 문(open/done)으로만 교실 안팎을 자유롭게 걸을 수 있음
+  const DOOR_HALF = 0.9; // 문 통과 판정 반폭(1.8m) — 조금 비켜도 막히지 않음 + 문 쪽으로 부드럽게 미끄러짐
   function clampFreePos(nx, nz) {
     const cur = avatar.root.position;
     const fl = state.floor;
+    const step = Math.hypot(nx - cur.x, nz - cur.z);
     const wasRoom = cur.z < -1.96 ? roomAtXZ(cur.x, cur.z, fl) : null;
     const passable = (r) => state.open.has(r.code) || state.done.has(r.code);
     if (wasRoom) {
       const L = school.layout[wasRoom.code];
       const minX = L.cx - L.roomW / 2 + 0.42, maxX = L.cx + L.roomW / 2 - 0.42;
-      if (nz >= -1.72) {
-        if (passable(wasRoom) && Math.abs(nx - L.doorX) <= 0.42) return { x: clamp(nx, L.doorX - 0.42, L.doorX + 0.42), z: Math.min(nz, 1.62) };
-        return { x: clamp(nx, minX, maxX), z: -1.72 };
+      const canExit = passable(wasRoom);
+      let x = nx;
+      // 문 앞에 가까워지면 문 중앙으로 부드럽게 유도 (문틀을 자연스럽게 통과)
+      if (canExit && nz >= -2.35) {
+        const off = Math.abs(x - L.doorX);
+        if (off > 0.32) x += Math.sign(L.doorX - x) * Math.min(off - 0.32, Math.max(step, 0.01) * 1.1);
       }
-      return { x: clamp(nx, minX, maxX), z: Math.max(-8.02, nz) };
+      if (nz >= -1.72) {
+        if (canExit && Math.abs(x - L.doorX) <= DOOR_HALF) return { x: clamp(x, L.doorX - DOOR_HALF, L.doorX + DOOR_HALF), z: Math.min(nz, 1.62) };
+        // 앞벽에 막혀도 계속 밖(복도)으로 밀면 문 쪽으로 부드럽게 미끄러져 나옴
+        if (canExit && nz > cur.z) {
+          const dir = Math.sign(L.doorX - cur.x) || 1;
+          const slide = Math.min(Math.abs(L.doorX - cur.x), Math.max(step, 0.02) * 1.25);
+          return { x: clamp(cur.x + dir * slide, minX, maxX), z: -1.72 };
+        }
+        return { x: clamp(x, minX, maxX), z: -1.72 };
+      }
+      return { x: clamp(x, minX, maxX), z: Math.max(-6.5, nz) };
     }
     const x = clamp(nx, -13.4, 13.25);
     if (nz < -1.62) {
-      const doorRoom = roomsOnFloor(fl).find((r) => passable(r) && Math.abs(x - school.layout[r.code].doorX) <= 0.42);
-      if (doorRoom) { const L = school.layout[doorRoom.code]; return { x: clamp(x, L.doorX - 0.42, L.doorX + 0.42), z: Math.max(nz, -8.02) }; }
+      const doorRoom = roomsOnFloor(fl).find((r) => passable(r) && Math.abs(x - school.layout[r.code].doorX) <= DOOR_HALF);
+      if (doorRoom) {
+        const L = school.layout[doorRoom.code];
+        let px = x;
+        const off = Math.abs(px - L.doorX);
+        if (off > 0.32) px += Math.sign(L.doorX - px) * Math.min(off - 0.32, Math.max(step, 0.01) * 1.1);
+        return { x: clamp(px, L.doorX - DOOR_HALF, L.doorX + DOOR_HALF), z: Math.max(nz, -8.02) };
+      }
+      // 복도에서 문 옆 벽에 막히면 가장 가까운 열린 문 쪽으로 미끄러짐 (교실 들어가기)
+      if (nz < cur.z) {
+        let nearest = null, nd = 1.8;
+        roomsOnFloor(fl).forEach((r) => { if (!passable(r)) return; const d = Math.abs(x - school.layout[r.code].doorX); if (d < nd) { nd = d; nearest = r; } });
+        if (nearest) {
+          const L = school.layout[nearest.code];
+          const dir = Math.sign(L.doorX - cur.x) || 1;
+          const slide = Math.min(Math.abs(L.doorX - cur.x), Math.max(step, 0.02) * 1.25);
+          return { x: clamp(cur.x + dir * slide, -13.4, 13.25), z: -1.62 };
+        }
+      }
       return { x, z: -1.62 };
     }
     return { x, z: Math.min(nz, 1.62) };
@@ -1351,6 +1442,7 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
   }
   function releasePad() {
     move.pad.active = false; move.pad.x = 0; move.pad.y = 0;
+    padHold = null;
     clearTimeout(move.pad.timer);
     kbdPad.querySelectorAll('.kp-btn.active').forEach((b) => b.classList.remove('active'));
   }
@@ -1368,40 +1460,55 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
   window.addEventListener('keyup', onFreeKeyUp);
   window.addEventListener('blur', onFreeBlur);
 
-  let padHold = null;
+  let padHold = null; // { id, dir, btn, startT }
+  let lastPadEvent = 0;
+  function clearPadMove() { move.pad.active = false; move.pad.x = 0; move.pad.y = 0; }
+  function endPadPointer(e) {
+    if (!padHold) return;
+    if (e && e.pointerId != null && padHold.id != null && e.pointerId !== padHold.id) return;
+    const { btn, startT } = padHold;
+    padHold = null; lastPadEvent = performance.now();
+    btn.classList.remove('active');
+    const held = performance.now() - startT;
+    clearTimeout(move.pad.timer);
+    const minHold = 300; // 톡 눌러도 최소 300ms(약 1m)는 걷도록 — 눈으로 확실히 보임
+    if (held < minHold) move.pad.timer = setTimeout(() => { if (!padHold) clearPadMove(); }, minHold - held);
+    else clearPadMove();
+  }
   kbdPad.querySelectorAll('.kp-btn').forEach((btn) => {
     const dir = btn.dataset.kdir; const v = PAD_DIRS[dir]; if (!v) return;
     btn.addEventListener('pointerdown', (e) => {
+      if (e.button != null && e.button > 0) return;
       e.preventDefault(); sfx.sfxTap();
       if (isModalOpen()) return;
+      if (padHold && padHold.btn) padHold.btn.classList.remove('active');
       clearTimeout(move.pad.timer);
       move.pad.active = true; move.pad.x = v[0]; move.pad.y = v[1];
-      padHold = { dir, startT: performance.now() };
+      lastPadEvent = performance.now();
+      padHold = { id: e.pointerId, dir, btn, startT: performance.now() };
       btn.classList.add('active');
       try { btn.setPointerCapture && btn.setPointerCapture(e.pointerId); } catch (_) {}
     });
-    const end = () => {
-      btn.classList.remove('active');
-      if (!padHold || padHold.dir !== dir) return;
-      const held = performance.now() - padHold.startT; padHold = null;
-      if (held < 180) {
-        // 톡 누르면 한 걸음 — 잠깐 계속 걷기
-        clearTimeout(move.pad.timer);
-        move.pad.timer = setTimeout(() => { if (!padHold) { move.pad.active = false; move.pad.x = 0; move.pad.y = 0; } }, 280);
-      } else { move.pad.active = false; move.pad.x = 0; move.pad.y = 0; }
-    };
-    btn.addEventListener('pointerup', end);
-    btn.addEventListener('pointercancel', () => { btn.classList.remove('active'); if (padHold && padHold.dir === dir) { padHold = null; move.pad.active = false; move.pad.x = 0; move.pad.y = 0; } });
-    btn.addEventListener('pointerleave', () => { if (padHold && padHold.dir === dir) { padHold = null; move.pad.active = false; move.pad.x = 0; move.pad.y = 0; } });
-    btn.addEventListener('click', () => { try { btn.blur(); } catch (_) {} });
+    btn.addEventListener('pointerup', endPadPointer);
+    btn.addEventListener('pointercancel', endPadPointer);
+    btn.addEventListener('lostpointercapture', endPadPointer);
+    // pointerleave 로는 멈추지 않음 — 손가락이 버튼 가장자리를 스쳐도 pointerup 까지 계속 걷기
+    btn.addEventListener('click', () => {
+      try { btn.blur(); } catch (_) {}
+      // 포인터 이벤트가 없는 환경(구형 WebView·키보드 접근)은 click 한 번으로도 한 걸음
+      // (모바일 터치 click 지연까지 고려해 최근 포인터 처리 뒤 0.9초 안의 click 은 무시 — 이중 이동 방지)
+      if (!padHold && performance.now() - lastPadEvent > 900) kbdStep(dir);
+    });
     btn.addEventListener('contextmenu', (e) => e.preventDefault());
   });
-  // 이전 버전 호환: kbdStep(dir) 한 번 호출 = 반짝 계속 걷기(320ms)
+  window.addEventListener('pointerup', endPadPointer);
+  window.addEventListener('pointercancel', endPadPointer);
+  // 이전 버전 호환: kbdStep(dir) 한 번 호출 = 반짝 계속 걷기(300ms)
   function kbdStep(dir) {
     const v = PAD_DIRS[dir]; if (!v) return;
     clearTimeout(move.pad.timer);
     move.pad.active = true; move.pad.x = v[0]; move.pad.y = v[1];
-    move.pad.timer = setTimeout(() => { if (!padHold) { move.pad.active = false; move.pad.x = 0; move.pad.y = 0; } }, 320);
+    move.pad.timer = setTimeout(() => { if (!padHold) clearPadMove(); }, 300);
   }
   // 자판 입력 후에도 바로 걷도록: 버튼 클릭·3D 화면 클릭 시 포커스를 해제
   vmodeHost.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { try { b.blur(); } catch (_) {} }));
@@ -1472,7 +1579,7 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
     get navText() { return navTextEl ? navTextEl.textContent : ''; },
     get nearCta() { return { hidden: nearCta.hidden, kind: nearCta.dataset.kind || '', sub: nearCtaSub.textContent }; },
     get panelCollapsed() { return panel.classList.contains('m-collapsed'); },
-    actions: { openQuiz, enterClass, goUp, doExit, handleCommand, goTo, leave, findPath, syncSchool, kbdStep, standNow, updateNavTask, parseChain: (text) => parseCommandChain(text, roomsAll) },
+    actions: { openQuiz, enterClass, goUp, doExit, handleCommand, goTo, leave, findPath, syncSchool, kbdStep, standNow, updateNavTask, clearNode: () => { curNode = null; }, parseChain: (text) => parseCommandChain(text, roomsAll) },
   };
 
   function cleanup() {
@@ -1484,6 +1591,8 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
     window.removeEventListener('keyup', onFreeKeyUp);
     window.removeEventListener('blur', onFreeBlur);
     window.removeEventListener('resize', onWinResize);
+    window.removeEventListener('pointerup', endPadPointer);
+    window.removeEventListener('pointercancel', endPadPointer);
     clearTimeout(move.pad.timer);
     try { recog && recog.stop(); } catch (_) {}
     orbit.dispose();

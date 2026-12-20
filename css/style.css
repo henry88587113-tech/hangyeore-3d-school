@@ -558,7 +558,7 @@ body.play-mode { overflow: hidden; }
 }
 
 
-/* ---------- WebGL 안전 화면 (20261220-uxfix1) ---------- */
+/* ---------- WebGL 안전 화면 (20261220-p0fix1) ---------- */
 .webgl-fallback { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px 16px; box-sizing: border-box; background: linear-gradient(180deg, #eef5ff, #dceaff); }
 .webgl-fallback-card { width: 100%; max-width: 590px; background: #fff; border: 1.5px solid var(--line); border-radius: 26px; padding: 30px 22px; text-align: center; box-shadow: var(--shadow); }
 .webgl-fallback-emoji { width: 78px; height: 78px; margin: 0 auto 12px; border-radius: 22px; background: linear-gradient(145deg, #3b82f6, #1e3a8a); color: #fff; font-weight: 900; font-size: 28px; display: grid; place-items: center; box-shadow: 0 8px 20px rgba(37, 99, 235, .35); }
@@ -570,7 +570,7 @@ body.play-mode { overflow: hidden; }
 .webgl-fallback-note a { color: var(--blue); font-weight: 800; text-decoration: underline; }
 @media (min-width: 560px) { .webgl-fallback-btns { flex-direction: row; } .webgl-fallback-btns .btn { flex: 1; } }
 
-/* ================= 공통 2모드 조작 · 정밀 연속 이동 (20261220-uxfix1) ================= */
+/* ================= 공통 2모드 조작 · 정밀 연속 이동 (20261220-p0fix1) ================= */
 .vmode-bar { position: absolute; left: 50%; top: 54px; transform: translateX(-50%); display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: rgba(8,20,44,.84); border: 1px solid rgba(255,255,255,.2); backdrop-filter: blur(8px); box-shadow: 0 6px 18px rgba(0,0,0,.28); z-index: 11; }
 .vmode-bar .vm-btn { border: 0; background: transparent; color: #dbe7ff; font-weight: 900; font-size: 12.5px; padding: 8px 13px; border-radius: 999px; white-space: nowrap; cursor: pointer; opacity: .8; }
 .vmode-bar .vm-btn.on { opacity: 1; }
@@ -592,7 +592,8 @@ body.vmode-voice .vcmd-dock { display: flex; }
 
 .kbd-pad { position: absolute; right: 14px; bottom: 14px; z-index: 8; display: none; grid-template-columns: repeat(3, 46px); grid-template-rows: repeat(3, 46px); gap: 4px; padding: 8px; border-radius: 24px; background: rgba(8,20,44,.7); border: 1px solid rgba(255,255,255,.2); backdrop-filter: blur(6px); box-shadow: 0 10px 26px rgba(0,0,0,.3); }
 body.vmode-key .kbd-pad { display: grid; }
-.kbd-pad .kp-btn { border: 0; border-radius: 14px; background: rgba(255,255,255,.14); color: #fff; font-size: 17px; font-weight: 900; display: grid; place-items: center; cursor: pointer; touch-action: manipulation; }
+.kbd-pad .kp-btn { border: 0; border-radius: 14px; background: rgba(255,255,255,.14); color: #fff; font-size: 17px; font-weight: 900; display: grid; place-items: center; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+.kbd-pad { touch-action: none; user-select: none; -webkit-user-select: none; }
 .kbd-pad .kp-btn:hover { background: rgba(255,255,255,.24); }
 .kbd-pad .kp-up { grid-area: 1 / 2; } .kbd-pad .kp-left { grid-area: 2 / 1; } .kbd-pad .kp-right { grid-area: 2 / 3; } .kbd-pad .kp-down { grid-area: 3 / 2; }
 .kbd-pad .kp-mid { grid-area: 2 / 2; display: grid; place-items: center; font-size: 11px; font-weight: 900; color: #ffcf5a; background: rgba(255,255,255,.08); border-radius: 50%; }
@@ -619,11 +620,11 @@ body.vmode-key .vcmd-dock { display: none; }
 body.vmode-voice #toast-root { bottom: 168px; }
 @media (max-width: 720px) { body.vmode-voice #toast-root { bottom: 104px; } }
 
-/* ================= 인라인 SVG 아이콘 (✕ / ↻ 유니코드 글리프 대체 · 20261220-uxfix1) ================= */
+/* ================= 인라인 SVG 아이콘 (✕ / ↻ 유니코드 글리프 대체 · 20261220-p0fix1) ================= */
 .ic-svg { display: inline-block; vertical-align: -0.16em; flex: none; pointer-events: none; }
 .x .ic-svg, .modal-close .ic-svg, .ch-x .ic-svg, .vp-close .ic-svg { vertical-align: -0.14em; }
 
-/* ================= 20261220-uxfix1 — 모바일 심플 내비게이션 + 연속 자판 ================= */
+/* ================= 20261220-p0fix1 — 모바일 심플 내비게이션 + 연속 자판 ================= */
 .nav-task { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 9; display: flex; align-items: center; gap: 8px; max-width: min(640px, calc(100% - 280px)); background: linear-gradient(135deg, rgba(30,58,138,.95), rgba(37,99,235,.95)); color: #fff; border: 1.5px solid rgba(255,255,255,.35); border-radius: 999px; padding: 8px 15px; box-shadow: 0 8px 22px rgba(0,0,0,.32); backdrop-filter: blur(6px); pointer-events: none; }
 .nav-task .nt-main { font-weight: 900; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .nav-task .nt-meta { flex: none; font-weight: 900; font-size: 11px; color: #ffe28a; background: rgba(0,0,0,.2); border-radius: 999px; padding: 3px 8px; white-space: nowrap; }
@@ -632,6 +633,9 @@ body.vmode-voice #toast-root { bottom: 168px; }
 .vmode-bar { top: 86px; }
 .near-cta { position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%); z-index: 12; display: flex; flex-direction: column; align-items: center; gap: 1px; border: 0; border-radius: 999px; padding: 13px 26px; background: linear-gradient(135deg, #ffcf5a, #f59e0b); color: #3d2500; font-weight: 900; font-size: 17px; box-shadow: 0 10px 26px rgba(0,0,0,.42), 0 0 0 5px rgba(255,207,90,.28); animation: nearPop .25s ease-out; white-space: nowrap; max-width: 92vw; }
 .near-cta[hidden] { display: none; }
+.room-out-btn { position: absolute; right: 14px; top: 100px; z-index: 13; display: inline-flex; align-items: center; gap: 5px; border: 0; border-radius: 999px; padding: 10px 15px; background: linear-gradient(135deg, #ffcf5a, #f59e0b); color: #3d2500; font-weight: 900; font-size: 13px; box-shadow: 0 8px 20px rgba(0,0,0,.32), 0 0 0 4px rgba(255,207,90,.22); cursor: pointer; touch-action: manipulation; white-space: nowrap; }
+.room-out-btn[hidden] { display: none !important; }
+.room-out-btn:active { transform: scale(.96); }
 .near-cta .nc-sub { font-size: 11.5px; font-weight: 800; color: #5b3a00; opacity: .92; }
 @keyframes nearPop { from { transform: translateX(-50%) translateY(8px) scale(.9); opacity: 0 } to { transform: translateX(-50%) translateY(0) scale(1); opacity: 1 } }
 .panel-slim { display: none; }
@@ -656,6 +660,7 @@ body.vmode-voice #toast-root { bottom: 168px; }
   .kbd-pad .kp-btn { border-radius: 11px; font-size: 14px; touch-action: none; }
   .kbd-pad .kp-btn.active { background: rgba(255,207,90,.55); color: #3d2500; }
   .kbd-pad .kp-mid { font-size: 9.5px; }
+  .room-out-btn { right: 8px; top: 48px; font-size: 11.5px; padding: 8px 12px; }
   .near-cta { bottom: 116px; font-size: 15.5px; padding: 11px 20px; }
   .near-cta .nc-sub { font-size: 10.5px; }
   body.vmode-voice .near-cta { bottom: 164px; }

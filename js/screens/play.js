@@ -1,15 +1,16 @@
 // 한겨레중학교 3D 반탈출 — 3D 플레이 화면 (교실·복도·진짜 계단 이동 + 문제 풀이 + 음성 명령 + 폴백 칩)
-import { createEngine, attachOrbit, THREE } from '../three/engine.js';
-import { createSchool, floorY, H_FLOOR, COR_H, ROOM_H } from '../three/school3d.js';
-import { createAvatar } from '../three/avatar.js';
-import { t, getLang, esc } from '../core/i18n.js';
-import { openModal, closeModal, isModalOpen, toast, fmtTime, shuffle } from '../core/ui.js';
-import { buildRoundPlan, QUESTIONS } from '../data/questions.js';
-import { SUBJECTS, subjectById, floorInfo, SUBJECT_IDS } from '../data/school.js';
-import * as sfx from '../core/sfx.js';
-import * as store from '../core/store.js';
-import { speechSupported, createRecognizer, parseCommand } from '../core/voice.js';
-import { triggerInstall } from '../core/pwa.js';
+import { createEngine, attachOrbit, THREE } from '../three/engine.js?v=20261220-desk3';
+import { createSchool, floorY, H_FLOOR, COR_H, ROOM_H } from '../three/school3d.js?v=20261220-desk3';
+import { createAvatar } from '../three/avatar.js?v=20261220-desk3';
+import { t, getLang, esc } from '../core/i18n.js?v=20261220-desk3';
+import { openModal, closeModal, isModalOpen, toast, fmtTime, shuffle } from '../core/ui.js?v=20261220-desk3';
+import { buildRoundPlan, QUESTIONS } from '../data/questions.js?v=20261220-desk3';
+import { SUBJECTS, subjectById, floorInfo, SUBJECT_IDS } from '../data/school.js?v=20261220-desk3';
+import * as sfx from '../core/sfx.js?v=20261220-desk3';
+import * as store from '../core/store.js?v=20261220-desk3';
+import { speechSupported, createRecognizer, parseCommand } from '../core/voice.js?v=20261220-desk3';
+import { triggerInstall } from '../core/pwa.js?v=20261220-desk3';
+import { reportWebGLError, showWebGLFallback } from '../core/webgl-fallback.js?v=20261220-desk3';
 
 const VOICE_CHIPS = [
   ['voice.cmdStairs', '계단 올라가'], ['voice.cmdFloor2', '2층 가'], ['voice.cmdFloor3', '3층 가'],
@@ -174,7 +175,17 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
   if (window.innerWidth >= 981) panel.classList.add('desktop');
 
   // ---------- 3D ----------
-  const engine = createEngine(canvasWrap);
+  let engine;
+  try {
+    engine = createEngine(canvasWrap);
+  } catch (err) {
+    // WebGL을 열 수 없는 기기·브라우저: 친절한 안내 + [다시 시도] + [📝 2D 문제 풀이만 바로 열기]
+    console.warn('[play 3D]', err && err.message);
+    reportWebGLError(err);
+    try { closeModal(); } catch (_) {}
+    showWebGLFallback(root, { quizHref: '#/play?mode=quiz' });
+    return { cleanup: () => {}, debug: window.__hyPlay = null };
+  }
   const isSmall = window.innerWidth <= 720;
   const school = createSchool(engine.scene, { rooms: roomsAll });
   const avatar = createAvatar({});

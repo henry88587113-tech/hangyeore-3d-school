@@ -125,3 +125,9 @@ node tests/verify-i18n.mjs             # 7개국어 사전 정합성 (287키)
 - **홈 배너 사진** — `Bitgaon middle school gwangmyeong gyeonggido republic of korea.jpg`, Xaos, **CC BY-SA 3.0**, Wikimedia Commons (실제 학교와 무관한 예시 외관 사진 · 간판 부분 합성 제거). 사이트 내 `ⓘ 출처` 버튼에 원문 링크 표기.
 - **3D 교실·복도·계단·건물·문제·아이콘·UI** — 자체 제작 (외부 3D 모델 0개)
 - **연구 인용** — Sailer, M., & Homner, L. (2020). *The Gamification of Learning: a Meta-analysis.* Educational Psychology Review, 32, 77–112. / Wang, A. I., & Tahir, R. (2020). *The effect of using Kahoot! for learning – A literature review.* Computers & Education, 149, 103818. (관리자 ⑥ 연구·허브 탭에 참고용 그래프 + 법적 안전 고지)
+
+## 2026-12-20 데스크③ 수리
+- 헤더 언어 선택: 7개국어 칩 → `🌐 한국어 ▾` 드롭다운(터치 42~44px), `📲 앱 설치` 버튼을 같은 줄에 가지런히 정렬
+- 모달 닫기(✕) 고대비(진한 남색·흰 ✕), `ADMIN CONSOLE`→`관리자 화면`, `1 ①` 이중 번호 제거
+- WebGL 실패 안전 화면(`[다시 시도]` + `[📝 2D 문제 풀이만 바로 열기]`) — 3D 없이 `#/play?mode=quiz`
+- 모든 CSS/JS `?v=20261220-desk3`, 서비스워커 `2026-12-20-desk3` (network-first)

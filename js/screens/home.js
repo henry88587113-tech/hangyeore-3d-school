@@ -1,9 +1,9 @@
 // 한겨레중학교 3D 반탈출 — 홈(랜딩) 화면
-import { t, esc } from '../core/i18n.js';
-import { header, bindHeader, sourceButton, bindSource, footer, HUB_URL } from './common.js';
-import { FLOORS } from '../data/school.js';
-import { QUESTIONS } from '../data/questions.js';
-import * as store from '../core/store.js';
+import { t, esc } from '../core/i18n.js?v=20261220-desk3';
+import { header, bindHeader, sourceButton, bindSource, footer, HUB_URL } from './common.js?v=20261220-desk3';
+import { FLOORS } from '../data/school.js?v=20261220-desk3';
+import { QUESTIONS } from '../data/questions.js?v=20261220-desk3';
+import * as store from '../core/store.js?v=20261220-desk3';
 
 export function mountHome(root, { rerender }) {
   const rooms = store.activeRooms();

@@ -1,12 +1,12 @@
 // 한겨레중학교 3D 반탈출 — 전용 관리자 (불빛 순서 가이드 · 학습 분석 · 반별 문제 업로드 · 반 관리 · 연구/허브)
-import { t, esc } from '../core/i18n.js';
-import { header, bindHeader, sourceButton, bindSource, footer, HUB_URL } from './common.js';
-import * as store from '../core/store.js';
-import { openModal, closeModal, toast, fmtDate, fmtDur, fmtTime } from '../core/ui.js';
-import { exportExcel, downloadTemplate, parseQuestionFile } from '../core/excel.js';
-import { QUESTIONS, auditBank, buildRoundPlan, bankCount, validateQuestion } from '../data/questions.js';
-import { SUBJECTS, SUBJECT_IDS, subjectById, subjectByKo, floorInfo, FLOORS } from '../data/school.js';
-import { RESEARCH } from '../data/sources.js';
+import { t, esc } from '../core/i18n.js?v=20261220-desk3';
+import { header, bindHeader, sourceButton, bindSource, footer, HUB_URL } from './common.js?v=20261220-desk3';
+import * as store from '../core/store.js?v=20261220-desk3';
+import { openModal, closeModal, toast, fmtDate, fmtDur, fmtTime } from '../core/ui.js?v=20261220-desk3';
+import { exportExcel, downloadTemplate, parseQuestionFile } from '../core/excel.js?v=20261220-desk3';
+import { QUESTIONS, auditBank, buildRoundPlan, bankCount, validateQuestion } from '../data/questions.js?v=20261220-desk3';
+import { SUBJECTS, SUBJECT_IDS, subjectById, subjectByKo, floorInfo, FLOORS } from '../data/school.js?v=20261220-desk3';
+import { RESEARCH } from '../data/sources.js?v=20261220-desk3';
 
 const TABS = ['dash', 'students', 'log', 'bank', 'rooms', 'hub'];
 const TAB_KEY = { dash: 'admin.tabDash', students: 'admin.tabStudents', log: 'admin.tabLog', bank: 'admin.tabBank', rooms: 'admin.tabRooms', hub: 'admin.tabHub' };
@@ -24,7 +24,7 @@ export function mountAdmin(root, { rerender, query = {} } = {}) {
   <div class="wrap admin-wrap">
     <div class="pagehead admin-hero">
       <div class="ah-text">
-        <span class="ah-kicker">HANGYEORE MIDDLE SCHOOL · ADMIN CONSOLE</span>
+        <span class="ah-kicker">한겨레중학교 3D 반탈출 · 관리자 화면</span>
         <h1>🛠️ ${esc(t('admin.title'))}</h1>
         <p>${esc(t('admin.sub'))}</p>
       </div>
@@ -245,7 +245,7 @@ export function mountAdmin(root, { rerender, query = {} } = {}) {
           ${plays.map((p) => `<tr>
             <td>${esc(fmtDate(p.endedAt || p.startedAt))}</td>
             <td><b>${esc(p.learner || '—')}</b>${p.studentClass ? ` <span class="class-pill">${esc(p.studentClass)}</span>` : ''}${p.demo ? ' <span class="badge-demo">샘플</span>' : ''}</td>
-            <td>${p.mode === 'quiz' ? `📝 ${esc(t('mode.quiz'))}` : '🏫 3D'}</td>
+            <td>${p.mode === 'quiz' ? `${esc(t('mode.quiz'))}` : '🏫 3D'}</td>
             <td>${p.mode === 'quiz' ? '—' : `${(p.cleared || []).length}/${p.classesTotal || store.activeRooms().length}`}</td>
             <td>⭐ ${p.score || 0}</td>
             <td>${p.total ? Math.round((p.correct / p.total) * 100) : 0}%</td>

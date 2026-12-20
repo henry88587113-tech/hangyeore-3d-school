@@ -1,11 +1,23 @@
 // 한겨레중학교 3D 반탈출 — 공통 헤더(← PLAY ON 3D 허브 링크) · 출처 · 사용법 · 푸터
-import { t, getLang, setLang, LANGS, esc } from '../core/i18n.js';
-import { openModal } from '../core/ui.js';
-import { PHOTO_SOURCES, CODE_SOURCES } from '../data/sources.js';
-import { installButtonHtml, mountInstallButtons } from '../core/pwa.js';
+import { t, getLang, setLang, LANGS, esc } from '../core/i18n.js?v=20261220-desk3';
+import { openModal } from '../core/ui.js?v=20261220-desk3';
+import { PHOTO_SOURCES, CODE_SOURCES } from '../data/sources.js?v=20261220-desk3';
+import { installButtonHtml, mountInstallButtons } from '../core/pwa.js?v=20261220-desk3';
 
 export const HUB_URL = 'https://henry88587113-tech.github.io/playon-3d/#/rentals';
 export const HUB_HOME = 'https://henry88587113-tech.github.io/playon-3d/#/';
+
+function langDropHtml() {
+  const cur = LANGS.find((l) => l.code === getLang()) || LANGS[0];
+  return `<label class="lang-pick" title="Language">
+    <span class="lp-globe" aria-hidden="true">🌐</span>
+    <span class="lp-label" data-lang-label>${esc(cur.name)}</span>
+    <span class="lp-caret" aria-hidden="true">▾</span>
+    <select class="lang-select" id="lang-select" aria-label="Language">
+      ${LANGS.map((l) => `<option value="${l.code}"${getLang() === l.code ? ' selected' : ''}>${esc(l.name)}</option>`).join('')}
+    </select>
+  </label>`;
+}
 
 export function header(active = 'home') {
   const nav = [
@@ -26,20 +38,20 @@ export function header(active = 'home') {
       ${nav.map(([id, href, label]) => `<a href="${href}" class="${active === id ? 'on' : ''}" data-nav="${id}">${esc(label)}</a>`).join('')}
       <button type="button" id="nav-how">${esc('❓ ' + t('nav.guide'))}</button>
     </nav>
-    <span class="spacer"></span>
-    <div class="langbar" id="langbar">
-      ${LANGS.map((l) => `<button type="button" data-lang="${l.code}" class="${getLang() === l.code ? 'on' : ''}" title="${esc(l.name)}">${l.label}</button>`).join('')}
+    <div class="header-tools">
+      <div class="langbar" id="langbar">${langDropHtml()}</div>
+      <span data-install-slot></span>
     </div>
-    <span data-install-slot></span>
   </header>`;
 }
 
 export function bindHeader(root, { rerender }) {
-  root.querySelectorAll('#langbar button').forEach((b) => b.addEventListener('click', () => {
-    if (b.dataset.lang === getLang()) return;
-    setLang(b.dataset.lang);
+  root.querySelector('#lang-select')?.addEventListener('change', (e) => {
+    const code = e.target.value;
+    if (code === getLang()) return;
+    setLang(code);
     if (rerender) rerender();
-  }));
+  });
   root.querySelector('#nav-how')?.addEventListener('click', openHowTo);
   mountInstallButtons(root);
 }

@@ -1,18 +1,19 @@
 // 한겨레중학교 3D 반탈출 — 3D 플레이 화면 (교실·복도·진짜 계단 이동 + 문제 풀이 + 음성 명령 + 폴백 칩)
-import { createEngine, attachOrbit, THREE } from '../three/engine.js?v=20261220-p0fix1';
-import { createSchool, floorY, H_FLOOR, COR_H, ROOM_H } from '../three/school3d.js?v=20261220-p0fix1';
-import { createAvatar } from '../three/avatar.js?v=20261220-p0fix1';
-import { t, getLang, esc } from '../core/i18n.js?v=20261220-p0fix1';
-import { openModal, closeModal, isModalOpen, toast, fmtTime, shuffle, ICON_X } from '../core/ui.js?v=20261220-p0fix1';
-import { buildRoundPlan, QUESTIONS } from '../data/questions.js?v=20261220-p0fix1';
-import { SUBJECTS, subjectById, floorInfo, SUBJECT_IDS } from '../data/school.js?v=20261220-p0fix1';
-import * as sfx from '../core/sfx.js?v=20261220-p0fix1';
-import * as store from '../core/store.js?v=20261220-p0fix1';
-import { speechSupported, createRecognizer, parseCommand, parseCommandChain } from '../core/voice.js?v=20261220-p0fix1';
-import { createActionQueue } from '../core/action-queue.js?v=20261220-p0fix1';
-import { mountModeToggle, getControlMode } from '../core/control-mode.js?v=20261220-p0fix1';
-import { triggerInstall } from '../core/pwa.js?v=20261220-p0fix1';
-import { reportWebGLError, showWebGLFallback } from '../core/webgl-fallback.js?v=20261220-p0fix1';
+import { createEngine, attachOrbit, THREE } from '../three/engine.js?v=20261220-tts1';
+import { createSchool, floorY, H_FLOOR, COR_H, ROOM_H } from '../three/school3d.js?v=20261220-tts1';
+import { createAvatar } from '../three/avatar.js?v=20261220-tts1';
+import { t, getLang, esc } from '../core/i18n.js?v=20261220-tts1';
+import { openModal, closeModal, isModalOpen, toast, fmtTime, shuffle, ICON_X } from '../core/ui.js?v=20261220-tts1';
+import { buildRoundPlan, QUESTIONS } from '../data/questions.js?v=20261220-tts1';
+import { SUBJECTS, subjectById, floorInfo, SUBJECT_IDS } from '../data/school.js?v=20261220-tts1';
+import * as sfx from '../core/sfx.js?v=20261220-tts1';
+import * as store from '../core/store.js?v=20261220-tts1';
+import { speechSupported, createRecognizer, parseCommand, parseCommandChain } from '../core/voice.js?v=20261220-tts1';
+import { createActionQueue } from '../core/action-queue.js?v=20261220-tts1';
+import { mountModeToggle, getControlMode } from '../core/control-mode.js?v=20261220-tts1';
+import { triggerInstall } from '../core/pwa.js?v=20261220-tts1';
+import { reportWebGLError, showWebGLFallback } from '../core/webgl-fallback.js?v=20261220-tts1';
+import { speak as speakNeural, stopSpeak as stopNeuralSpeak } from '../core/neural-tts.js?v=20261220-tts1';
 
 const VOICE_CHIPS = [
   ['voice.cmdStairs', '계단 올라가'], ['voice.cmdFloor2', '2층 가'], ['voice.cmdFloor3', '3층 가'],
@@ -762,6 +763,19 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
     school.setTarget(nc ? nc.code : null);
   }
 
+  // ---------- 성우 음성 낭독 (neural TTS · 실패 시 브라우저 음성 자동 폴백) ----------
+  function quizSpeechText(q) {
+    return `${q.q}. ${q.options.map((o, i) => `${i + 1}번, ${o}`).join('. ')}`;
+  }
+  function speakQuizQuestion(q) {
+    speakNeural(quizSpeechText(q), { lang: 'auto' });
+  }
+  function speakQuizFeedback(q, ok) {
+    if (sfx.isMuted()) return;
+    const head = ok ? t('play.correct') : t('play.wrong', { ans: q.options[q.answer] });
+    speakNeural(`${head}. ${q.explain}`, { lang: 'auto' });
+  }
+
   // ---------- 문제 풀이 모달 ----------
   let quizOpen = false;
   function openQuiz(code) {
@@ -782,13 +796,14 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
     let qi = 0; const results = [];
     const modal = openModal(`<button type="button" class="x" data-close aria-label="닫기">${ICON_X}</button><div class="quiz-inner" id="quiz-inner"></div>`, { cls: 'quiz-modal', wide: false, onMount: () => paintQ() });
     // 닫기(✕/배경) 시 상태 정리
-    document.querySelector('#modal-root .x')?.addEventListener('click', () => { quizOpen = false; });
-    document.querySelector('#modal-root .modal-backdrop')?.addEventListener('click', () => { quizOpen = false; });
+    document.querySelector('#modal-root .x')?.addEventListener('click', () => { quizOpen = false; stopNeuralSpeak(); });
+    document.querySelector('#modal-root .modal-backdrop')?.addEventListener('click', () => { quizOpen = false; stopNeuralSpeak(); });
 
     function dotsHtml() {
       return `<div class="quiz-dots">${queue.map((_, i) => `<span class="qdot ${i < results.length ? (results[i] ? 'ok' : 'no') : (i === qi ? 'on' : '')}"></span>`).join('')}</div>`;
     }
     function paintQ() {
+      stopNeuralSpeak();
       const q = queue[qi];
       const subj = subjectById(q.subject) || SUBJECTS[0];
       const inner = document.querySelector('#quiz-inner'); if (!inner) { quizOpen = false; return; }
@@ -802,6 +817,7 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
           <span class="quiz-grade">${esc(t('home.gradeLabel', { n: (roomsAll.find((r) => r.code === code) || {}).grade || q.grade }))} · ${qi + 1} / ${queue.length}</span>
         </div>
         <div class="quiz-q">${esc(q.q)}</div>
+        <div class="tts-row"><button type="button" class="tts-btn" id="quiz-listen">${esc(t('play.listenQ'))}</button></div>
         <div class="quiz-opts" id="quiz-opts">
           ${q.options.map((o, i) => `<button type="button" class="quiz-opt" data-i="${i}"><span class="num">${i + 1}</span><span>${esc(o)}</span></button>`).join('')}
         </div>
@@ -809,6 +825,7 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
         <div class="quiz-explain hidden" id="quiz-ex"></div>
         <div id="quiz-next-slot"></div>`;
       inner.querySelectorAll('.quiz-opt').forEach((b) => b.addEventListener('click', () => answer(q, Number(b.dataset.i))));
+      inner.querySelector('#quiz-listen')?.addEventListener('click', () => speakQuizQuestion(q));
     }
     function answer(q, choice) {
       const opts = [...document.querySelectorAll('#quiz-opts .quiz-opt')];
@@ -829,6 +846,7 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
       if (ok) { fb.textContent = t('play.correct'); fb.className = 'quiz-feedback ok'; sfx.sfxCorrect(); }
       else { fb.textContent = t('play.wrong', { ans: q.options[q.answer] }); fb.className = 'quiz-feedback no'; sfx.sfxWrong(); }
       ex.innerHTML = `<b>💡 ${esc(t('play.explain'))}:</b> ${esc(q.explain)}`; ex.classList.remove('hidden');
+      speakQuizFeedback(q, ok);
       const dots = document.querySelector('.quiz-dots'); if (dots) dots.outerHTML = dotsHtml();
       const slot = document.querySelector('#quiz-next-slot');
       slot.innerHTML = `<button type="button" class="btn btn-blue btn-big quiz-next" id="quiz-next">${qi + 1 < queue.length ? esc(t('play.next')) : esc(t('play.getKey'))}</button>`;
@@ -837,6 +855,7 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
       });
     }
     function paintResult() {
+      stopNeuralSpeak();
       const c = results.filter(Boolean).length;
       const inner = document.querySelector('#quiz-inner'); if (!inner) { quizOpen = false; return; }
       inner.innerHTML = `
@@ -855,7 +874,7 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
       inner.querySelector('#quiz-open-door').addEventListener('click', () => onQuizPass(code));
     }
     function onQuizPass(cd) {
-      quizOpen = false; closeModal();
+      quizOpen = false; closeModal(); stopNeuralSpeak();
       state.open.add(cd);
       saveProgress(); syncSchool(); sfx.sfxDoor();
       toast(t('play.doorOpen', { name: cd }), 2600);
@@ -1228,7 +1247,7 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
   }
   async function runOut(ctx) {
     camModeOverride = null;
-    if (quizOpen) closeModal();
+    if (quizOpen) { closeModal(); stopNeuralSpeak(); }
     const room = insideRoom();
     if (room) {
       const ok = await goToAsync(`cor_${state.floor}_${room.code}`, { speed: 2.8 });
@@ -1586,6 +1605,7 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
     if (cleanedUp) return;
     cleanedUp = true;
     clearInterval(timerId);
+    try { stopNeuralSpeak(); } catch (_) {}
     try { queue.cancel(); } catch (_) {}
     window.removeEventListener('keydown', onFreeKeyDown);
     window.removeEventListener('keyup', onFreeKeyUp);

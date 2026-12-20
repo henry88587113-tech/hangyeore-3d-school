@@ -1,8 +1,8 @@
 // 한겨레중학교 3D 반탈출 — 공통 헤더(← PLAY ON 3D 허브 링크) · 출처 · 사용법 · 푸터
-import { t, getLang, setLang, LANGS, esc } from '../core/i18n.js?v=20261220-p0fix1';
-import { openModal, ICON_X } from '../core/ui.js?v=20261220-p0fix1';
-import { PHOTO_SOURCES, CODE_SOURCES } from '../data/sources.js?v=20261220-p0fix1';
-import { installButtonHtml, mountInstallButtons } from '../core/pwa.js?v=20261220-p0fix1';
+import { t, getLang, setLang, LANGS, esc } from '../core/i18n.js?v=20261220-tts1';
+import { openModal, ICON_X } from '../core/ui.js?v=20261220-tts1';
+import { PHOTO_SOURCES, CODE_SOURCES } from '../data/sources.js?v=20261220-tts1';
+import { installButtonHtml, mountInstallButtons } from '../core/pwa.js?v=20261220-tts1';
 
 export const HUB_URL = 'https://henry88587113-tech.github.io/playon-3d/#/rentals';
 export const HUB_HOME = 'https://henry88587113-tech.github.io/playon-3d/#/';

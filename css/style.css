@@ -370,6 +370,10 @@ body.play-mode { overflow: hidden; }
 .quiz-subject { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; font-weight: 900; padding: 5px 11px; border-radius: 999px; color: #fff; margin-top: 10px; }
 .quiz-grade { display: inline-block; font-size: 11.5px; font-weight: 800; padding: 4px 9px; border-radius: 999px; background: #eef4ff; color: var(--ink2); margin-left: 6px; }
 .quiz-q { font-size: 22px; font-weight: 900; color: var(--navy); line-height: 1.4; margin: 12px 0 4px; letter-spacing: -.3px; }
+.tts-row { margin-top: 8px; }
+.tts-btn { display: inline-flex; align-items: center; gap: 5px; border: 1.5px solid #cfe0fa; background: #f2f8ff; color: var(--navy2); border-radius: 999px; padding: 8px 14px; font-size: 13px; font-weight: 900; }
+.tts-btn:hover { border-color: var(--blue2); background: #e6f1ff; }
+.tts-btn:active { transform: scale(.97); }
 .quiz-opts { display: grid; grid-template-columns: 1fr; gap: 8px; margin-top: 10px; }
 .quiz-opt { border: 2px solid var(--line); background: #f8fbff; border-radius: 15px; padding: 13px 14px; font-size: 17px; font-weight: 900; color: var(--navy); text-align: left; display: flex; align-items: center; gap: 9px; }
 .quiz-opt .num { width: 26px; height: 26px; border-radius: 50%; background: #e3ecf9; color: var(--navy2); display: grid; place-items: center; font-size: 13px; flex: 0 0 auto; }
@@ -558,7 +562,7 @@ body.play-mode { overflow: hidden; }
 }
 
 
-/* ---------- WebGL 안전 화면 (20261220-p0fix1) ---------- */
+/* ---------- WebGL 안전 화면 (20261220-tts1) ---------- */
 .webgl-fallback { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px 16px; box-sizing: border-box; background: linear-gradient(180deg, #eef5ff, #dceaff); }
 .webgl-fallback-card { width: 100%; max-width: 590px; background: #fff; border: 1.5px solid var(--line); border-radius: 26px; padding: 30px 22px; text-align: center; box-shadow: var(--shadow); }
 .webgl-fallback-emoji { width: 78px; height: 78px; margin: 0 auto 12px; border-radius: 22px; background: linear-gradient(145deg, #3b82f6, #1e3a8a); color: #fff; font-weight: 900; font-size: 28px; display: grid; place-items: center; box-shadow: 0 8px 20px rgba(37, 99, 235, .35); }
@@ -570,7 +574,7 @@ body.play-mode { overflow: hidden; }
 .webgl-fallback-note a { color: var(--blue); font-weight: 800; text-decoration: underline; }
 @media (min-width: 560px) { .webgl-fallback-btns { flex-direction: row; } .webgl-fallback-btns .btn { flex: 1; } }
 
-/* ================= 공통 2모드 조작 · 정밀 연속 이동 (20261220-p0fix1) ================= */
+/* ================= 공통 2모드 조작 · 정밀 연속 이동 (20261220-tts1) ================= */
 .vmode-bar { position: absolute; left: 50%; top: 54px; transform: translateX(-50%); display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: rgba(8,20,44,.84); border: 1px solid rgba(255,255,255,.2); backdrop-filter: blur(8px); box-shadow: 0 6px 18px rgba(0,0,0,.28); z-index: 11; }
 .vmode-bar .vm-btn { border: 0; background: transparent; color: #dbe7ff; font-weight: 900; font-size: 12.5px; padding: 8px 13px; border-radius: 999px; white-space: nowrap; cursor: pointer; opacity: .8; }
 .vmode-bar .vm-btn.on { opacity: 1; }
@@ -620,11 +624,11 @@ body.vmode-key .vcmd-dock { display: none; }
 body.vmode-voice #toast-root { bottom: 168px; }
 @media (max-width: 720px) { body.vmode-voice #toast-root { bottom: 104px; } }
 
-/* ================= 인라인 SVG 아이콘 (✕ / ↻ 유니코드 글리프 대체 · 20261220-p0fix1) ================= */
+/* ================= 인라인 SVG 아이콘 (✕ / ↻ 유니코드 글리프 대체 · 20261220-tts1) ================= */
 .ic-svg { display: inline-block; vertical-align: -0.16em; flex: none; pointer-events: none; }
 .x .ic-svg, .modal-close .ic-svg, .ch-x .ic-svg, .vp-close .ic-svg { vertical-align: -0.14em; }
 
-/* ================= 20261220-p0fix1 — 모바일 심플 내비게이션 + 연속 자판 ================= */
+/* ================= 20261220-tts1 — 모바일 심플 내비게이션 + 연속 자판 ================= */
 .nav-task { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 9; display: flex; align-items: center; gap: 8px; max-width: min(640px, calc(100% - 280px)); background: linear-gradient(135deg, rgba(30,58,138,.95), rgba(37,99,235,.95)); color: #fff; border: 1.5px solid rgba(255,255,255,.35); border-radius: 999px; padding: 8px 15px; box-shadow: 0 8px 22px rgba(0,0,0,.32); backdrop-filter: blur(6px); pointer-events: none; }
 .nav-task .nt-main { font-weight: 900; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .nav-task .nt-meta { flex: none; font-weight: 900; font-size: 11px; color: #ffe28a; background: rgba(0,0,0,.2); border-radius: 999px; padding: 3px 8px; white-space: nowrap; }

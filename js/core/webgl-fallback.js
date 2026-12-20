@@ -2,7 +2,7 @@
 // · 딱딱한 영문 오류 대신 7개국어 친절 안내 + [다시 시도] + [📝 2D 문제 풀이만 바로 열기]
 // · 3D 없이도 #/play?mode=quiz (2D 문제 풀이만) 로 그대로 학습할 수 있습니다.
 // · 오류는 error-reporter.js 로 runtime_errors 에 자동 보고합니다.
-import { t, esc } from './i18n.js?v=20261220-p0fix1';
+import { t, esc } from './i18n.js?v=20261220-tts1';
 
 export function isWebGLError(err) {
   if (!err) return false;

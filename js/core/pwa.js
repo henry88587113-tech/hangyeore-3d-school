@@ -1,6 +1,6 @@
 // 한겨레중학교 3D 반탈출 — PWA 앱 설치 (📲 앱 설치 버튼 · beforeinstallprompt · iOS/Android/PC 3단계 안내 모달)
-import { openModal, closeModal } from './ui.js?v=20261220-desk3';
-import { t } from './i18n.js?v=20261220-desk3';
+import { openModal, closeModal, ICON_X } from './ui.js?v=20261220-vmove1';
+import { t } from './i18n.js?v=20261220-vmove1';
 
 let deferredPrompt = null;
 let installed = false;
@@ -99,7 +99,7 @@ export function openInstallGuide() {
     { icon: SVG.check, title: t('pwa.des3t'), text: t('pwa.des3d') },
   ];
   openModal(`<div class="pwa-modal notranslate" translate="no">
-      <button class="x" data-close aria-label="close">✕</button>
+      <button class="x" data-close aria-label="닫기">${ICON_X}</button>
       <div class="pwa-modal-head">${SVG.phone}<div><h3>${t('pwa.title')}</h3><p class="pwa-sub">${t('pwa.sub')}</p></div></div>
       ${os.inApp ? `<div class="pwa-inapp">${t('pwa.inapp')}</div>` : ''}
       <div class="pwa-steps">

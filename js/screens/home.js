@@ -1,9 +1,9 @@
 // 한겨레중학교 3D 반탈출 — 홈(랜딩) 화면
-import { t, esc } from '../core/i18n.js?v=20261220-desk3';
-import { header, bindHeader, sourceButton, bindSource, footer, HUB_URL } from './common.js?v=20261220-desk3';
-import { FLOORS } from '../data/school.js?v=20261220-desk3';
-import { QUESTIONS } from '../data/questions.js?v=20261220-desk3';
-import * as store from '../core/store.js?v=20261220-desk3';
+import { t, esc } from '../core/i18n.js?v=20261220-vmove1';
+import { header, bindHeader, sourceButton, bindSource, footer, HUB_URL } from './common.js?v=20261220-vmove1';
+import { FLOORS } from '../data/school.js?v=20261220-vmove1';
+import { QUESTIONS } from '../data/questions.js?v=20261220-vmove1';
+import * as store from '../core/store.js?v=20261220-vmove1';
 
 export function mountHome(root, { rerender }) {
   const rooms = store.activeRooms();
@@ -93,14 +93,14 @@ export function mountHome(root, { rerender }) {
         <div class="feat">
           <div class="fi">🎤</div>
           <h3>${esc(t('voice.chips'))}</h3>
-          <p>${esc(t('voice.unknown'))}</p>
+          <p>${esc(t('home.voiceHint'))}</p>
           <div class="chip-row" style="margin-top:8px">
             ${['voice.cmdStairs', 'voice.cmdFloor2', 'voice.cmdClass12', 'voice.cmdBoard'].map((k) => `<span class="chip">${esc(t(k))}</span>`).join('')}
           </div>
         </div>
         <div class="feat">
-          <div class="fi">🎮 ${esc(t('admin.hubTitle')).replace('🎮 ', '')}</div>
-          <h3>PLAY ON 3D</h3>
+          <div class="fi">🎮</div>
+          <h3>${esc(t('admin.hubTitle').replace('🎮 ', ''))}</h3>
           <p>${esc(t('admin.hubDesc'))}</p>
           <div class="row" style="margin-top:10px"><a class="btn btn-white btn-sm" href="${HUB_URL}" target="_blank" rel="noopener">${esc(t('admin.hubBtn'))}</a></div>
         </div>

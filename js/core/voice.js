@@ -1,4 +1,5 @@
 // 한겨레중학교 3D 반탈출 — 음성 명령 (SpeechRecognition ko-KR) 파서·헬퍼
+import { splitChain } from './action-queue.js?v=20261220-vmove1';
 const SR = typeof window !== 'undefined' ? (window.SpeechRecognition || window.webkitSpeechRecognition) : null;
 
 export function speechSupported() { return !!SR; }
@@ -75,7 +76,23 @@ export function parseCommand(raw, rooms = []) {
   if (/시점|카메라|돌아와|원래|camera|reset/.test(t)) return { type: 'cameraReset' };
   if (/홈|처음|메인|home/.test(t)) return { type: 'home' };
 
+  // 8) 인사 · 손 흔들기
+  if (/손\s*흔들|흔들어|wave|안녕/.test(t)) return { type: 'wave' };
+  if (/인사|경례|절해|고개\s*숙|bow/.test(text)) return { type: 'greet' };
+
   return null;
+}
+
+// 연속 명령 문장 파서 — "일어나서 1-2반 들어가" → [stand, class(1-2, enter)]
+// · 한 문장을 연결 어미(…서 · …가서 · …하고 · 그리고 · 쉼표)로 순서대로 나눠 각각 parseCommand 로 해석합니다.
+export function parseCommandChain(raw, rooms = []) {
+  const clauses = splitChain(raw);
+  const out = [];
+  for (const cl of clauses) {
+    const c = parseCommand(cl, rooms);
+    if (c) out.push({ ...c, text: cl });
+  }
+  return out;
 }
 
 export function commandChipList() {

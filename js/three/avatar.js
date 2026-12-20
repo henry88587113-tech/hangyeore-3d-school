@@ -1,5 +1,5 @@
 // 한겨레중학교 3D 반탈출 — 3D 학생 아바타 (교복 · 걷기/계단 오르기/앉기/일어서기/손 흔들기)
-import { THREE } from './engine.js?v=20261220-desk3';
+import { THREE } from './engine.js?v=20261220-vmove1';
 
 const SKIN = '#f5cba7';
 const HAIR = '#2b1d16';
@@ -156,7 +156,8 @@ export function createAvatar(opts = {}) {
       p.torsoX = 0.04;
     },
     sit(p) {
-      p.hipY = 0.52; p.thighRX = -1.45; p.thighLX = -1.45;
+      // lift: 좌판 높이만큼 root.y 를 올린 만큼 엉덩이를 그만큼 내려 좌판에 정확히 붙임
+      p.hipY = 0.52 - (anim.lift || 0); p.thighRX = -1.45; p.thighLX = -1.45;
       p.kneeRX = 1.4; p.kneeLX = 1.4;
       p.shRX = 0.35; p.shLX = 0.35; p.elRX = -0.7; p.elLX = -0.7;
       p.torsoX = 0.06;
@@ -185,12 +186,36 @@ export function createAvatar(opts = {}) {
     celebrate: { dur: 0, loop: true },
   };
 
-  function play(name, { onEnd = null } = {}) {
+  function play(name, { onEnd = null, lift = 0, hold = false } = {}) {
     const meta = ANIM_META[name] || ANIM_META.idle;
-    anim = { name: ANIMS[name] ? name : 'idle', t: 0, dur: meta.dur, onEnd, loop: !!meta.loop, startT: null };
+    anim = { name: ANIMS[name] ? name : 'idle', t: 0, dur: meta.dur, onEnd, loop: !!meta.loop, startT: null, lift, hold: !!hold };
   }
   function stop() {
-    anim = { name: 'idle', t: 0, dur: 0, onEnd: null, loop: true, startT: null };
+    anim = { name: 'idle', t: 0, dur: 0, onEnd: null, loop: true, startT: null, lift: 0, hold: false };
+  }
+
+  // ---------- 좌판 높이 정확 착석 / 일어서기 ----------
+  // sitOn: root.y = 좌판 윗면(y) 에 두고, lift(앉은 자세에서 엉덩이 높이 보정 0.455m)만큼 hipY 를 내려
+  //        시각적으로 엉덩이가 좌판에 딱 닿게 합니다. (바닥 무릎 꿇기 0 · y > 0)
+  let rise = null;
+  let seated = false;
+  function sitOn({ x, y, z, rotY = null, lift = 0.455, faceX = null, faceZ = null }) {
+    move.active = false; rise = null; faceTargetY = null;
+    root.position.set(x, y, z);
+    if (rotY != null) root.rotation.y = rotY;
+    else if (faceX != null) root.rotation.y = Math.atan2(faceX - x, faceZ - z);
+    seated = true;
+    play('sit', { lift, hold: true });
+  }
+  function standUp(floorY = 0, dur = 0.42) {
+    if (!seated) { rise = null; play('stand'); return; }
+    seated = false;
+    rise = { from: root.position.y, to: floorY, t: 0, dur };
+    play('stand', { lift: 0 });
+  }
+  function forceStand(floorY = 0) {
+    seated = false; rise = null; root.position.y = floorY;
+    if (anim.name === 'sit' || anim.name === 'stand') stop();
   }
 
   // ---------- 경로 따라 걷기 (계단의 Y 상승 포함) ----------
@@ -198,6 +223,7 @@ export function createAvatar(opts = {}) {
   function walkPath(points, { speed = 2.3, onArrive = null, onStep = null } = {}) {
     const pts = points.map((p) => (p.isVector3 ? p.clone() : new THREE.Vector3(p.x, p.y ?? 0, p.z)));
     if (!pts.length) { onArrive && onArrive(); return; }
+    rise = null; seated = false;
     const cur = root.position.clone();
     const route = [cur, ...pts];
     const segLens = []; let tot = 0;
@@ -254,11 +280,17 @@ export function createAvatar(opts = {}) {
     legR.hip.rotation.x = pose.thighRX; legL.hip.rotation.x = pose.thighLX;
     legR.knee.rotation.x = pose.kneeRX; legL.knee.rotation.x = pose.kneeLX;
     bob.position.y = pose.rootY;
+    if (rise) {
+      rise.t += dt;
+      const rk = Math.min(1, rise.t / rise.dur);
+      root.position.y = rise.from + (rise.to - rise.from) * rk;
+      if (rk >= 1) rise = null;
+    }
     if (faceTargetY != null && !move.active) root.rotation.y = lerpAngle(root.rotation.y, faceTargetY, Math.min(1, dt * 6));
 
-    if (anim.dur && at >= anim.dur) {
+    if (anim.dur && at >= anim.dur && !anim.hold) {
       const cb = anim.onEnd;
-      anim = { name: 'idle', t: 0, dur: 0, onEnd: null, loop: true, startT: null };
+      anim = { name: 'idle', t: 0, dur: 0, onEnd: null, loop: true, startT: null, lift: 0, hold: false };
       if (cb) cb();
     }
     anim.t = at;
@@ -274,8 +306,9 @@ export function createAvatar(opts = {}) {
   root.traverse((o) => { if (o.isMesh) o.castShadow = true; });
 
   return {
-    root, play, stop, walkPath, cancelWalk, faceTo, turn, update,
+    root, play, stop, walkPath, cancelWalk, faceTo, turn, update, sitOn, standUp, forceStand,
     get animName() { return anim.name; }, get isMoving() { return move.active; },
+    get isSeated() { return seated; },
     get position() { return root.position; }, setVestColor(c) { mVest.color.set(c); },
   };
 }

@@ -1,12 +1,12 @@
 // 한겨레중학교 3D 반탈출 — 앱 라우터 (#/ , #/play, #/play?mode=quiz, #/admin)
-import { mountHome } from './screens/home.js?v=20261220-desk3';
-import { mountPlay } from './screens/play.js?v=20261220-desk3';
-import { mountQuizOnly } from './screens/quizonly.js?v=20261220-desk3';
-import { mountAdmin } from './screens/admin.js?v=20261220-desk3';
-import { closeModal } from './core/ui.js?v=20261220-desk3';
-import { getLang, setLang, LANGS } from './core/i18n.js?v=20261220-desk3';
-import { initPwa } from './core/pwa.js?v=20261220-desk3';
-import * as store from './core/store.js?v=20261220-desk3';
+import { mountHome } from './screens/home.js?v=20261220-vmove1';
+import { mountPlay } from './screens/play.js?v=20261220-vmove1';
+import { mountQuizOnly } from './screens/quizonly.js?v=20261220-vmove1';
+import { mountAdmin } from './screens/admin.js?v=20261220-vmove1';
+import { closeModal } from './core/ui.js?v=20261220-vmove1';
+import { getLang, setLang, LANGS } from './core/i18n.js?v=20261220-vmove1';
+import { initPwa } from './core/pwa.js?v=20261220-vmove1';
+import * as store from './core/store.js?v=20261220-vmove1';
 
 const root = document.getElementById('app');
 let cleanup = null;

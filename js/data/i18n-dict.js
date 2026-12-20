@@ -317,11 +317,32 @@ export const DICT = {
   'pwa.des2d': ['“설치”를 눌러요.', 'Click “Install”.', '「インストール」を押します。', '点“安装”。', 'Nhấn “Cài đặt”.', 'Klik “Instal”.', 'Haz clic en «Instalar».'],
   'pwa.des3t': ['바탕화면에서 열기', 'Open from desktop', 'デスクトップから開く', '从桌面打开', 'Mở từ màn hình', 'Buka dari desktop', 'Abrir desde el escritorio'],
   'pwa.des3d': ['바탕화면 아이콘으로 앱처럼 열려요!', 'It opens like an app from your desktop icon!', 'デスクトップのアイコンからアプリのように開けます！', '从桌面图标就能像应用一样打开！', 'Mở như ứng dụng từ biểu tượng ngoài màn hình!', 'Terbuka seperti aplikasi dari ikon desktop!', '¡Se abre como una app desde el icono del escritorio!'],
-  // ---------- WebGL 안전 화면 (20261220-desk3) ----------
+  // ---------- WebGL 안전 화면 (20261220-vmove1) ----------
   'webgl.title': ['3D 화면을 열 수 없어요', '3D view cannot be opened', '3D画面を開けません', '无法打开3D画面', 'Không thể mở màn hình 3D', 'Tidak dapat membuka tampilan 3D', 'No se puede abrir la vista 3D'],
   'webgl.desc': ['이 기기·브라우저에서 3D 화면을 열지 못했어요. [다시 시도]를 누르거나, 아래 버튼으로 3D 없이 문제만 바로 풀 수 있어요!', 'This device or browser could not open the 3D view. Press [Try again], or solve the questions right away without 3D using the button below!', 'この端末・ブラウザでは3D画面を開けませんでした。「もう一度試す」を押すか、下のボタンから3Dなしで問題だけすぐに解けます！', '这台设备或浏览器无法打开3D画面。请按[重试]，或点下方按钮不经过3D直接答题！', 'Thiết bị hoặc trình duyệt này không mở được màn hình 3D. Nhấn [Thử lại], hoặc giải câu hỏi ngay không cần 3D bằng nút bên dưới!', 'Perangkat atau peramban ini tidak dapat membuka tampilan 3D. Tekan [Coba lagi], atau langsung jawab soal tanpa 3D dengan tombol di bawah!', 'Este dispositivo o navegador no pudo abrir la vista 3D. Pulsa [Reintentar] o responde las preguntas ahora sin 3D con el botón de abajo.'],
   'webgl.retry': ['다시 시도', 'Try again', 'もう一度試す', '重试', 'Thử lại', 'Coba lagi', 'Reintentar'],
   'webgl.quiz': ['📝 2D 문제 풀이만 바로 열기', '📝 Open 2D quiz only', '📝 2D問題演習だけを開く', '📝 直接打开2D答题模式', '📝 Mở ngay phần giải bài 2D', '📝 Buka langsung kuis 2D', '📝 Abrir solo el cuestionario 2D'],
   'webgl.note': ['3D가 안 되는 기기에서도 문제 풀이·학습 기록은 그대로 저장돼요.', 'Even on devices without 3D, answers and learning records are saved as usual.', '3Dが使えない端末でも、問題演習と学習記録はそのまま保存されます。', '即使设备无法运行3D，答题与学习记录也会照常保存。', 'Ngay cả trên thiết bị không chạy được 3D, câu trả lời và lịch sử học tập vẫn được lưu như bình thường.', 'Bahkan di perangkat tanpa 3D, jawaban dan riwayat belajar tetap tersimpan seperti biasa.', 'Incluso en dispositivos sin 3D, las respuestas y el historial de aprendizaje se guardan igual.'],
   'webgl.home': ['홈으로 돌아가기', 'Back to home', 'ホームに戻る', '返回首页', 'Về trang chủ', 'Kembali ke beranda', 'Volver al inicio'],
+
+  // ---------- 공통 2모드 조작 + 정밀 연속 이동 (20261220-vmove1) ----------
+  'vmode.voice': ['말로 움직이기', 'Move by voice', '音声で動く', '语音移动', 'Di chuyển bằng giọng nói', 'Gerak dengan suara', 'Moverse por voz'],
+  'vmode.key': ['자판으로 움직이기', 'Move by keyboard', 'キーボードで動く', '键盘移动', 'Di chuyển bằng bàn phím', 'Gerak dengan papan ketik', 'Moverse con teclado'],
+  'vmode.inputPh': ['명령을 입력하거나 🎤로 말하세요. 예) 일어나서 1-2반 들어가', 'Type a command or speak 🎤. e.g. Stand up and enter 1-2', '命令を入力するか🎤で話してください。例：立って1-2組に入って', '输入命令或点🎤说话。例：站起来进入1-2班', 'Nhập lệnh hoặc nói bằng 🎤. VD: Đứng lên rồi vào lớp 1-2', 'Ketik perintah atau bicara lewat 🎤. Mis. Berdiri lalu masuk 1-2', 'Escribe un comando o habla con 🎤. Ej.: Levántate y entra a 1-2'],
+  'vmode.run': ['실행', 'Run', '実行', '执行', 'Chạy', 'Jalankan', 'Ejecutar'],
+  'vmode.mic': ['🎤 말하기', '🎤 Speak', '🎤 話す', '🎤 说话', '🎤 Nói', '🎤 Bicara', '🎤 Hablar'],
+  'vmode.moveHint': ['방향키 · 터치 패드로 걷고, 드래그로 시점을 돌려요', 'Walk with arrows / touch pad, drag to turn the camera', '矢印・タッチパッドで歩き、ドラッグで視点を回します', '用方向键·触控板行走，拖动旋转视角', 'Đi bằng phím mũi tên / bàn di chuyển, kéo để xoay góc nhìn', 'Jalan dengan tombol panah / pad sentuh, seret untuk memutar kamera', 'Camina con flechas / panel táctil y arrastra para girar la cámara'],
+  'vmode.chip1': ['일어나서 1-2반 들어가', 'Stand up & enter 1-2', '立って1-2組に入って', '站起来进入1-2班', 'Đứng lên rồi vào lớp 1-2', 'Berdiri lalu masuk 1-2', 'Levántate y entra a 1-2'],
+  'vmode.chip2': ['의자에 앉아', 'Sit on the chair', '椅子に座って', '坐到椅子上', 'Ngồi lên ghế', 'Duduk di kursi', 'Siéntate en la silla'],
+  'vmode.chip3': ['칠판 봐', 'Look at the board', '黒板を見て', '看黑板', 'Nhìn bảng', 'Lihat papan', 'Mira la pizarra'],
+  'vmode.chip4': ['2층 올라가서 2-1반 가', 'Go up to floor 2, class 2-1', '2階へ上がって2-1組へ', '上2楼去2-1班', 'Lên tầng 2 đến lớp 2-1', 'Naik ke lantai 2 ke kelas 2-1', 'Sube al piso 2 y ve a 2-1'],
+  'vmode.chip5': ['인사해', 'Bow / greet', 'あいさつして', '打个招呼', 'Chào hỏi', 'Memberi salam', 'Saluda'],
+  'vmode.chip6': ['손 흔들어', 'Wave your hand', '手を振って', '挥挥手', 'Vẫy tay', 'Lambaikan tangan', 'Saluda con la mano'],
+  'vmove.seatNoRoom': ['교실 안에서 의자에 앉을 수 있어요. 먼저 교실에 들어가요!', 'You can sit on a chair inside a classroom. Enter a classroom first!', '教室の中で椅子に座れます。先に教室へ入ろう！', '在教室里才能坐到椅子上，先进教室吧！', 'Bạn có thể ngồi ghế trong lớp học. Hãy vào lớp trước!', 'Kamu bisa duduk di kursi di dalam kelas. Masuk kelas dulu!', 'Solo puedes sentarte en la silla dentro del aula. ¡Entra primero!'],
+  'vmove.greet': ['🙇 인사해요!', '🙇 Bowing hello!', '🙇 おじぎします！', '🙇 正在行礼！', '🙇 Cúi chào!', '🙇 Membungkuk salam!', '🙇 ¡Haciendo una reverencia!'],
+  'vmove.wave': ['👋 손을 흔들어요!', '👋 Waving hello!', '👋 手を振ります！', '👋 正在挥手！', '👋 Đang vẫy tay!', '👋 Melambaikan tangan!', '👋 ¡Saludando con la mano!'],
+
+  // ---------- 데스크③ 2차 재검수 (20261220-vmove1) ----------
+  'home.voiceHint': ['말로 입력하거나 아래 칩을 눌러 보세요!', 'Type a command or tap a chip below!', '話すか下のチップを押してみてください！', '用语音说或点下面的按钮试试！', 'Hãy nói hoặc bấm nút bên dưới!', 'Bicara atau ketuk tombol di bawah!', '¡Habla o toca un botón de abajo!'],
+  'admin.kpiScoreSub': ['전체 정답률 평균', 'Overall avg accuracy', '全体正答率の平均', '整体平均正确率', 'Tỉ lệ đúng trung bình', 'Rata-rata akurasi', 'Precisión media general'],
 };

@@ -1,7 +1,7 @@
 // 한겨레중학교 3D 반탈출 — 1~3층 연결된 실제 학교 건물 (교실 내부 · 복도 · 진짜 계단실 · EXIT 문)
 // · 모든 3D 요소 자체 제작 (외부 3D 모델 0개)
 // · 계단: 1층 → 2층 → 3층 실제 계단(디딤판·난간·반계단)을 걸어 올라감 (아바타 Y 실제 상승)
-import { THREE, canvasTex, labelSprite, roundRect } from './engine.js?v=20261220-desk3';
+import { THREE, canvasTex, labelSprite, roundRect } from './engine.js?v=20261220-vmove1';
 
 export const H_FLOOR = 4.2;
 export const COR_H = 3.3;
@@ -21,6 +21,7 @@ export function createSchool(scene, { rooms = [], roomHasCustom = () => false } 
   const updaters = [];
   const interactables = [];
   const doorViews = {};
+  const seats = {}; // 반별 대표 의자 — 좌판 윗면 높이(0.4625m)에 정확히 착석
   const stairViews = {};
   let exitView = null;
 
@@ -504,6 +505,10 @@ export function createSchool(scene, { rooms = [], roomHasCustom = () => false } 
         pushM(inst.chairSeat, dx, y + 0.44, dz + 0.5, 0.42, 0.045, 0.38);
         pushM(inst.chairBack, dx, y + 0.68, dz + 0.67, 0.42, 0.34, 0.045);
         pushM(inst.chairLeg, dx, y + 0.22, dz + 0.5, 0.34, 0.44, 0.05);
+        // 대표 의자(2번째 줄·2번째 열) — 좌판 윗면 y = y + 0.4625, 교실 앞(칠판 -z)을 바라보고 앉음
+        if (r === 1 && c === 1) {
+          seats[L.code] = { code: L.code, x: dx, y: y + 0.4625, z: dz + 0.5, floor: f, rotY: Math.PI, roomCx: cx };
+        }
       }
 
       // ---- 왼쪽 벽 큰 창문 (운동장·나무 뷰) ----
@@ -813,7 +818,7 @@ export function createSchool(scene, { rooms = [], roomHasCustom = () => false } 
   }
 
   return {
-    group, layout, layoutByFloor, roomViews: doorViews, stairViews, exitView,
+    group, layout, layoutByFloor, roomViews: doorViews, stairViews, exitView, seats,
     setDoorState, setTarget, setStairsOpen, setExitOpen, update, pick, stairsPath,
     floorRoomCount: (f) => (layoutByFloor[f] || []).length,
   };

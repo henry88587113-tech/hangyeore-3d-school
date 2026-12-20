@@ -1,21 +1,29 @@
 // 한겨레중학교 3D 반탈출 — 3D 플레이 화면 (교실·복도·진짜 계단 이동 + 문제 풀이 + 음성 명령 + 폴백 칩)
-import { createEngine, attachOrbit, THREE } from '../three/engine.js?v=20261220-desk3';
-import { createSchool, floorY, H_FLOOR, COR_H, ROOM_H } from '../three/school3d.js?v=20261220-desk3';
-import { createAvatar } from '../three/avatar.js?v=20261220-desk3';
-import { t, getLang, esc } from '../core/i18n.js?v=20261220-desk3';
-import { openModal, closeModal, isModalOpen, toast, fmtTime, shuffle } from '../core/ui.js?v=20261220-desk3';
-import { buildRoundPlan, QUESTIONS } from '../data/questions.js?v=20261220-desk3';
-import { SUBJECTS, subjectById, floorInfo, SUBJECT_IDS } from '../data/school.js?v=20261220-desk3';
-import * as sfx from '../core/sfx.js?v=20261220-desk3';
-import * as store from '../core/store.js?v=20261220-desk3';
-import { speechSupported, createRecognizer, parseCommand } from '../core/voice.js?v=20261220-desk3';
-import { triggerInstall } from '../core/pwa.js?v=20261220-desk3';
-import { reportWebGLError, showWebGLFallback } from '../core/webgl-fallback.js?v=20261220-desk3';
+import { createEngine, attachOrbit, THREE } from '../three/engine.js?v=20261220-vmove1';
+import { createSchool, floorY, H_FLOOR, COR_H, ROOM_H } from '../three/school3d.js?v=20261220-vmove1';
+import { createAvatar } from '../three/avatar.js?v=20261220-vmove1';
+import { t, getLang, esc } from '../core/i18n.js?v=20261220-vmove1';
+import { openModal, closeModal, isModalOpen, toast, fmtTime, shuffle, ICON_X } from '../core/ui.js?v=20261220-vmove1';
+import { buildRoundPlan, QUESTIONS } from '../data/questions.js?v=20261220-vmove1';
+import { SUBJECTS, subjectById, floorInfo, SUBJECT_IDS } from '../data/school.js?v=20261220-vmove1';
+import * as sfx from '../core/sfx.js?v=20261220-vmove1';
+import * as store from '../core/store.js?v=20261220-vmove1';
+import { speechSupported, createRecognizer, parseCommand, parseCommandChain } from '../core/voice.js?v=20261220-vmove1';
+import { createActionQueue } from '../core/action-queue.js?v=20261220-vmove1';
+import { mountModeToggle, getControlMode } from '../core/control-mode.js?v=20261220-vmove1';
+import { triggerInstall } from '../core/pwa.js?v=20261220-vmove1';
+import { reportWebGLError, showWebGLFallback } from '../core/webgl-fallback.js?v=20261220-vmove1';
 
 const VOICE_CHIPS = [
   ['voice.cmdStairs', '계단 올라가'], ['voice.cmdFloor2', '2층 가'], ['voice.cmdFloor3', '3층 가'],
   ['voice.cmdClass12', '1-2반 들어가'], ['voice.cmdQuiz', '문제 풀어'], ['voice.cmdOpen', '문 열어'],
   ['voice.cmdBoard', '칠판 봐'], ['voice.cmdSit', '앉아'], ['voice.cmdStand', '일어나'], ['voice.cmdOut', '나와'],
+];
+
+// 연속 명령 칩 — "일어나서 1-2반 들어가" 처럼 여러 동작을 한 번에 (공통 정밀 이동 시스템)
+const CHAIN_CHIPS = [
+  ['vmode.chip1', '일어나서 1-2반 들어가'], ['vmode.chip2', '의자에 앉아'], ['vmode.chip3', '칠판 봐'],
+  ['vmode.chip4', '2층 올라가서 2-1반 가'], ['vmode.chip5', '인사해'], ['vmode.chip6', '손 흔들어'],
 ];
 
 export function mountPlay(root, { query = {}, onExit } = {}) {
@@ -106,7 +114,7 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
   function showNameModal() {
     openModal(`
       <div class="name-modal">
-        <button class="x" data-close>✕</button>
+        <button class="x" data-close aria-label="닫기">${ICON_X}</button>
         <h3>🏫 ${esc(t('play.nameTitle'))}</h3>
         <p>${esc(t('play.nameSub'))}</p>
         <div class="field"><input id="nm-input" maxlength="20" placeholder="${esc(t('play.namePh'))}" autocomplete="off"></div>
@@ -156,6 +164,23 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
       <div class="floor-badge" id="pg-floor-badge">🏫 1층</div>
       <div class="progress-chips" id="pg-chips"></div>
       <div class="exit-hint" id="pg-exit-hint">🔒 EXIT</div>
+      <div class="vmode-bar" id="pg-vmode"></div>
+      <div class="vcmd-dock" id="pg-vcmd">
+        <div class="vcmd-row">
+          <input type="text" class="vcmd-input" id="pg-vcmd-input" maxlength="120" autocomplete="off" spellcheck="false" enterkeyhint="send" placeholder="">
+          <button type="button" class="vcmd-send" id="pg-vcmd-send">▶</button>
+          <button type="button" class="vcmd-mic" id="pg-vcmd-mic">🎤</button>
+        </div>
+        <div class="vcmd-chips" id="pg-vcmd-chips"></div>
+      </div>
+      <div class="kbd-pad" id="pg-kbdpad" role="group">
+        <button type="button" class="kp-btn kp-up" data-kdir="up" aria-label="앞으로">▲</button>
+        <button type="button" class="kp-btn kp-left" data-kdir="left" aria-label="왼쪽">◀</button>
+        <span class="kp-mid">이동</span>
+        <button type="button" class="kp-btn kp-right" data-kdir="right" aria-label="오른쪽">▶</button>
+        <button type="button" class="kp-btn kp-down" data-kdir="down" aria-label="뒤로">▼</button>
+      </div>
+      <div class="move-hint" id="pg-movehint"></div>
       <div class="assistant-bubble hide" id="pg-bubble"></div>
       <div class="fade-cover" id="pg-fade"></div>
       <div class="stage-toast" id="pg-stagetoast"></div>
@@ -171,6 +196,13 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
   const exitHint = root.querySelector('#pg-exit-hint');
   const fadeEl = root.querySelector('#pg-fade');
   const stageToastEl = root.querySelector('#pg-stagetoast');
+  const vmodeHost = root.querySelector('#pg-vmode');
+  const vcmdInput = root.querySelector('#pg-vcmd-input');
+  const vcmdSend = root.querySelector('#pg-vcmd-send');
+  const vcmdMic = root.querySelector('#pg-vcmd-mic');
+  const vcmdChips = root.querySelector('#pg-vcmd-chips');
+  const kbdPad = root.querySelector('#pg-kbdpad');
+  const moveHintEl = root.querySelector('#pg-movehint');
 
   if (window.innerWidth >= 981) panel.classList.add('desktop');
 
@@ -211,9 +243,19 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
         addNode(`cor_${f}_${r.code}`, new THREE.Vector3(L.doorX, y, 0.08));
         addNode(`door_${r.code}`, new THREE.Vector3(L.doorX, y, -1.12));
         addNode(`room_${r.code}`, new THREE.Vector3(L.cx, y, -3.25));
+        // 등록 지점: 교실 의자(정확한 좌표·좌판 높이 y 착석), 교실 왼쪽 통로, 칠판 정면
+        const seat = school.seats[r.code];
+        if (seat) addNode(`seat_${r.code}`, new THREE.Vector3(seat.x, y, seat.z));
+        addNode(`aisle_${r.code}`, new THREE.Vector3(L.cx - L.roomW / 2 + 0.55, y, -3.35));
+        addNode(`aisleF_${r.code}`, new THREE.Vector3(L.cx - L.roomW / 2 + 0.55, y, -6.45));
+        addNode(`board_${r.code}`, new THREE.Vector3(L.cx, y, -6.45));
         link(prev, `cor_${f}_${r.code}`);
         link(`cor_${f}_${r.code}`, `door_${r.code}`);
         link(`door_${r.code}`, `room_${r.code}`);
+        if (seat) link(`room_${r.code}`, `seat_${r.code}`);
+        link(`room_${r.code}`, `aisle_${r.code}`);
+        link(`aisle_${r.code}`, `aisleF_${r.code}`);
+        link(`aisleF_${r.code}`, `board_${r.code}`);
         prev = `cor_${f}_${r.code}`;
       });
       link(prev, `cor_${f}_R`);
@@ -263,6 +305,7 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
     curNode = id;
   }
   function goTo(nodeId, { onArrive = null, speed = 2.45, force = true } = {}) {
+    if (avatar.isSeated) { const n = nodes.get(curNode) || nodes.get(nearestNode(avatar.root.position)); avatar.forceStand(n ? n.y : floorY(state.floor)); }
     if (avatar.isMoving) {
       if (!force) return false;
       avatar.cancelWalk();
@@ -459,9 +502,10 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
         <div class="voice-heard" id="pg-voice-heard"></div>
         <div class="voice-chips">${VOICE_CHIPS.map(([k, cmd]) => `<button type="button" class="voice-chip" data-cmd="${esc(cmd)}" data-label="${esc(t(k))}">${esc(t(k))}</button>`).join('')}</div>
       </div>`;
-    panel.querySelector('#pg-main')?.addEventListener('click', () => { sfx.sfxTap(); obj.act(); });
+    panel.querySelector('#pg-main')?.addEventListener('click', () => { sfx.sfxTap(); queue.cancel(); obj.act(); });
     panel.querySelectorAll('.class-row').forEach((b) => b.addEventListener('click', () => {
       sfx.sfxTap();
+      queue.cancel();
       const code = b.dataset.class;
       if (state.done.has(code)) { toast(t('play.alreadyDone')); return; }
       if (nc && nc.code === code) { if (state.open.has(code)) enterClass(code); else openQuiz(code); return; }
@@ -510,7 +554,7 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
     if (!queue.length) { toast(t('admin.noData')); return; }
     quizOpen = true;
     let qi = 0; const results = [];
-    const modal = openModal(`<button type="button" class="x" data-close aria-label="닫기">✕</button><div class="quiz-inner" id="quiz-inner"></div>`, { cls: 'quiz-modal', wide: false, onMount: () => paintQ() });
+    const modal = openModal(`<button type="button" class="x" data-close aria-label="닫기">${ICON_X}</button><div class="quiz-inner" id="quiz-inner"></div>`, { cls: 'quiz-modal', wide: false, onMount: () => paintQ() });
     // 닫기(✕/배경) 시 상태 정리
     document.querySelector('#modal-root .x')?.addEventListener('click', () => { quizOpen = false; });
     document.querySelector('#modal-root .modal-backdrop')?.addEventListener('click', () => { quizOpen = false; });
@@ -698,7 +742,7 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
     const barRow = (s, good) => `<div class="cbar-row"><span class="lb">${esc(t((subjectById(s.subject) || SUBJECTS[0]).key))}</span><span class="bar"><i style="width:${s.pct}%;background:${good ? 'linear-gradient(90deg,#52dfa1,#16a566)' : 'linear-gradient(90deg,#ffb07a,#e2564a)'}"></i></span><span>${s.pct}%</span></div>`;
     openModal(`
       <div class="quiz-result">
-        <button class="x" data-close>✕</button>
+        <button class="x" data-close aria-label="닫기">${ICON_X}</button>
         <div class="big">🎉</div>
         <h2>${esc(t('play.completeTitle'))}</h2>
         <p>${esc(t('play.completeSub'))}</p>
@@ -746,6 +790,7 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
   });
 
   function onDoorClick(code) {
+    queue.cancel();
     if (state.done.has(code)) { toast(t('play.alreadyDone')); return; }
     const nc = nextClass();
     if (nc && nc.code === code) { if (state.open.has(code)) enterClass(code); else openQuiz(code); return; }
@@ -765,6 +810,7 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
       return;
     }
     if (avatar.isMoving) return;
+    queue.cancel();
     camModeOverride = null;
     const fr = roomsOnFloor(state.floor);
     if (!fr.length) return;
@@ -779,9 +825,9 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
   // ---------- 음성 명령 ----------
   let recog = null, listening = false;
   function setVoiceBtn() {
-    const b = panel.querySelector('#pg-voice'); if (!b) return;
-    b.classList.toggle('listening', listening);
-    b.textContent = listening ? t('voice.listening') : t('voice.btn');
+    const b = panel.querySelector('#pg-voice');
+    if (b) { b.classList.toggle('listening', listening); b.textContent = listening ? t('voice.listening') : t('voice.btn'); }
+    if (vcmdMic) { vcmdMic.classList.toggle('listening', listening); vcmdMic.textContent = listening ? '🎙️' : '🎤'; }
   }
   function toggleVoice() {
     if (listening) { try { recog && recog.stop(); } catch (_) {} stopListenUI(); return; }
@@ -792,6 +838,7 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
       onResult: (text) => {
         const heardEl = panel.querySelector('#pg-voice-heard');
         if (heardEl) heardEl.textContent = t('voice.heard', { text: text || '—' });
+        if (vcmdInput && text) vcmdInput.value = text;
         if (!text) { toast(t('voice.none')); return; }
         sfx.sfxTap();
         handleCommand(text, text);
@@ -804,74 +851,293 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
   }
   function stopListenUI() { listening = false; setVoiceBtn(); if (avatar.animName === 'listen') avatar.stop(); }
 
-  function handleCommand(text, label) {
-    const roomsInfo = roomsAll;
-    const cmd = parseCommand(text, roomsInfo);
-    if (!cmd) { toast(t('voice.unknown'), 2600); return; }
-    camModeOverride = null; // 기본 카메라 복귀 (필요 시 아래에서 다시 설정)
-    if (cmd.type === 'stairs') {
-      if (state.floor >= lastFloor || !state.stairsOpen[state.floor]) { toast(t('voice.stairLocked')); return; }
-      goUp(); return;
-    }
-    if (cmd.type === 'floor') {
-      const nf = cmd.floor;
-      if (!floorsWithRooms.includes(nf) || nf === state.floor) { toast(t('play.floorArrive', { floor: state.floor })); return; }
-      const first = roomsOnFloor(nf)[0];
-      const target = first ? `door_${first.code}` : `cor_${nf}_R`;
+  // =========================================================================
+  // 사람처럼 정확한 목표물 좌표 이동 + 연속 행동 체인 (공통 action-queue.js)
+  // =========================================================================
+  let pendingArrive = null;
+  function floorOfNodeY(y) { return y >= floorY(3) - 0.05 ? 3 : (y >= floorY(2) - 0.05 ? 2 : 1); }
+  function insideRoom() {
+    const ap = avatar.root.position;
+    if (ap.z > -2.05) return null;
+    return roomOfAvatar();
+  }
+  function standNow() {
+    const n = nodes.get(curNode) || nodes.get(nearestNode(avatar.root.position));
+    avatar.forceStand(n ? n.y : floorY(state.floor));
+  }
+  function cancelMotion() {
+    try { avatar.cancelWalk(); } catch (_) {}
+    if (pendingArrive) { const f = pendingArrive; pendingArrive = null; f(false); }
+  }
+  const queue = createActionQueue({ onCancel: cancelMotion });
+  function stopChain() { try { queue.cancel(); } catch (_) {} }
+
+  function goToAsync(nodeId, { speed = 2.45, camClear = true, onArrive = null } = {}) {
+    return new Promise((resolve) => {
+      if (!nodes.has(nodeId)) { resolve(false); return; }
+      if (pendingArrive) { const f = pendingArrive; pendingArrive = null; f(false); }
+      if (avatar.isSeated) standNow();
+      if (avatar.isMoving) { avatar.cancelWalk(); curNode = nearestNode(avatar.root.position); }
       if (!curNode || !nodes.has(curNode)) curNode = nearestNode(avatar.root.position);
-      if (!findPath(curNode, target)) { toast(t('voice.stairLocked')); return; }
-      const ok = goTo(target, { speed: 2.7, onArrive: () => { state.floor = nf; saveProgress(); updateHud(); renderPanel(); syncSchool(); toast(t('play.floorArrive', { floor: nf })); const nc = nextClass(); if (nc && nc.floor === nf) setBubble(t('play.descQuiz', { name: nc.code })); } });
-      if (ok === null) toast(t('voice.noPath'));
+      const path = findPath(curNode, nodeId);
+      if (!path) { resolve(false); return; }
+      if (path.length === 1) { curNode = nodeId; try { onArrive && onArrive(); } catch (_) {} resolve(true); return; }
+      const pts = path.slice(1).map((id) => nodes.get(id));
+      if (camClear) camModeOverride = null;
+      pendingArrive = resolve;
+      avatar.walkPath(pts, { speed, onArrive: () => {
+        curNode = nodeId;
+        const f = pendingArrive; pendingArrive = null;
+        try { onArrive && onArrive(); } catch (_) {}
+        if (f) f(true);
+      } });
+    });
+  }
+
+  function pickSeatForSit() {
+    const room = insideRoom();
+    if (room && school.seats[room.code]) return school.seats[room.code];
+    const fr = roomsOnFloor(state.floor).filter((r) => state.open.has(r.code) || state.done.has(r.code));
+    if (!fr.length) return null;
+    let best = null, bd = 1e9;
+    fr.forEach((r) => { const s = school.seats[r.code]; if (!s) return; const d = Math.hypot(s.x - avatar.root.position.x, s.z - avatar.root.position.z); if (d < bd) { bd = d; best = s; } });
+    return best;
+  }
+  async function runSit(ctx) {
+    const seat = pickSeatForSit();
+    if (!seat) { toast(t('vmove.seatNoRoom'), 2800); await ctx.sleep(140); return; }
+    const ok = await goToAsync(`seat_${seat.code}`, { speed: 2.5, camClear: false });
+    if (ctx.cancelled() || !ok) return;
+    camModeOverride = null;
+    // 좌판 윗면 높이 y 에 정확히 착석 (lift 0.455 = 앉은 자세 엉덩이 보정 → 엉덩이가 좌판에 닿음)
+    avatar.sitOn({ x: seat.x, y: seat.y, z: seat.z, rotY: seat.rotY, lift: 0.455 });
+    stageToast(`🪑 ${t('voice.sat')}`, 1200);
+    toast(t('voice.sat'));
+    await ctx.sleep(560);
+  }
+  async function runStairs(ctx) {
+    const f = state.floor;
+    if (f >= lastFloor || !state.stairsOpen[f]) { toast(t('voice.stairLocked')); return; }
+    const nf = floorsWithRooms[floorsWithRooms.indexOf(f) + 1] || (f + 1);
+    const first = roomsOnFloor(nf)[0];
+    const target = first ? `door_${first.code}` : `cor_${nf}_R`;
+    setBubble(`🪜 ${t('play.actStairs', { floor: nf })}`);
+    const ok = await goToAsync(target, { speed: 2.7 });
+    if (!ok) { toast(t('voice.noPath')); return; }
+    if (ctx.cancelled()) return;
+    state.floor = nf; saveProgress(); updateHud(); renderPanel(); syncSchool();
+    sfx.sfxStep(); toast(t('play.floorArrive', { floor: nf }));
+    const nc = nextClass();
+    setBubble(nc && nc.floor === nf ? t('play.descQuiz', { name: nc.code }) : t('play.descStairs', { floor: nf }));
+  }
+  async function runFloor(nf, ctx) {
+    if (!floorsWithRooms.includes(nf) || nf === state.floor) { toast(t('play.floorArrive', { floor: state.floor })); return; }
+    const first = roomsOnFloor(nf)[0];
+    const target = first ? `door_${first.code}` : `cor_${nf}_R`;
+    if (!curNode || !nodes.has(curNode)) curNode = nearestNode(avatar.root.position);
+    if (!findPath(curNode, target)) { toast(t('voice.stairLocked')); return; }
+    const ok = await goToAsync(target, { speed: 2.7 });
+    if (!ok) { toast(t('voice.noPath')); return; }
+    if (ctx.cancelled()) return;
+    state.floor = nf; saveProgress(); updateHud(); renderPanel(); syncSchool();
+    sfx.sfxStep(); toast(t('play.floorArrive', { floor: nf }));
+    const nc = nextClass();
+    if (nc && nc.floor === nf) setBubble(t('play.descQuiz', { name: nc.code }));
+  }
+  async function enterClassAsync(code, ctx) {
+    if (!state.open.has(code)) { if (nextClass() && nextClass().code === code) openQuiz(code); await ctx.sleep(200); return; }
+    stageToast(t('play.enterWait', { name: code }), 1400);
+    const ok = await goToAsync(`room_${code}`, { speed: 2.6 });
+    if (!ok) { if (!ctx.cancelled()) finishEnter(code); return; }
+    if (!ctx.cancelled()) finishEnter(code);
+  }
+  async function runClass(cmd, ctx) {
+    const { code, intent, missing } = cmd;
+    if (missing || !roomsAll.some((r) => r.code === code)) { toast(t('voice.unknown')); return; }
+    if (state.done.has(code)) { toast(t('play.alreadyDone')); return; }
+    if (intent === 'go') {
+      const room = roomsAll.find((r) => r.code === code);
+      const ok = await goToAsync(`door_${code}`, { speed: 2.7 });
+      if (!ok) { toast(t(room && Number(room.floor) !== state.floor ? 'voice.stairLocked' : 'voice.noPath')); return; }
+      if (ctx.cancelled()) return;
+      if (room && Number(room.floor) !== state.floor) { state.floor = Number(room.floor); saveProgress(); }
+      updateHud(); renderPanel(); syncSchool();
+      toast(t('voice.classHint', { name: code }));
       return;
     }
-    if (cmd.type === 'class') {
-      const { code, intent } = cmd;
-      if (cmd.missing || !roomsAll.some((r) => r.code === code)) { toast(t('voice.unknown')); return; }
-      if (state.done.has(code)) { toast(t('play.alreadyDone')); return; }
-      const nc = nextClass();
-      if (nc && nc.code === code) {
-        if (state.open.has(code)) enterClass(code); else openQuiz(code);
-        return;
-      }
-      toast(t('play.lockedNext', { name: nc ? nc.code : '—' }));
-      if (!avatar.isMoving) goTo(`door_${code}`);
+    const nc = nextClass();
+    if (nc && nc.code === code) {
+      if (state.open.has(code)) { await enterClassAsync(code, ctx); return; }
+      openQuiz(code);
+      await ctx.sleep(220);
       return;
     }
-    if (cmd.type === 'board') {
-      const nc = nextClass();
-      const fr = roomsOnFloor(state.floor);
-      const L = (nc && nc.floor === state.floor && school.layout[nc.code]) || school.layout[(fr[0] || {}).code] || Object.values(school.layout)[0];
-      if (!L) return;
-      camModeOverride = 'board'; camTargetOverride = L.code;
-      toast(t('voice.boardLook', { name: L.code }));
+    toast(t('play.lockedNext', { name: nc ? nc.code : '—' }));
+    await goToAsync(`door_${code}`, { speed: 2.6 });
+  }
+  async function runBoard(ctx) {
+    const room = insideRoom();
+    if (room && school.layout[room.code]) {
+      const ok = await goToAsync(`board_${room.code}`, { speed: 3.0, camClear: false });
+      if (ctx.cancelled() || !ok) return;
+      camModeOverride = 'board'; camTargetOverride = room.code;
+      toast(t('voice.boardLook', { name: room.code }));
       return;
     }
-    if (cmd.type === 'open' || cmd.type === 'quiz') {
-      const nc = nextClass();
-      if (!nc) { toast(t('play.descDone')); return; }
-      if (state.open.has(nc.code)) { enterClass(nc.code); return; }
-      if (nc.floor === state.floor) { openQuiz(nc.code); return; }
-      toast(t('play.lockedNext', { name: nc.code })); goUp(); return;
-    }
-    if (cmd.type === 'sit') { avatar.play('sit'); toast(t('voice.sat')); return; }
-    if (cmd.type === 'stand') { avatar.play('stand'); setTimeout(() => { if (!cleanedUp && avatar.animName === 'stand') avatar.play('idle'); }, 520); toast(t('voice.stood')); return; }
-    if (cmd.type === 'out') {
-      if (quizOpen) closeModal();
-      camModeOverride = null;
-      const ap = avatar.root.position;
-      if (ap.z < -2.25) {
-        const room = roomOfAvatar();
-        const code = room && room.code;
-        if (code && !avatar.isMoving) {
-          goTo(`cor_${state.floor}_${code}`, { onArrive: () => { toast(t('voice.cameOut')); setBubble(t('play.descQuiz', { name: (nextClass() || { code }).code })); } });
-        }
-      } else { toast(t('voice.cameOut')); }
+    const nc = nextClass();
+    const fr = roomsOnFloor(state.floor);
+    const L = (nc && nc.floor === state.floor && school.layout[nc.code]) || school.layout[(fr[0] || {}).code] || Object.values(school.layout)[0];
+    if (!L) return;
+    camModeOverride = 'board'; camTargetOverride = L.code;
+    toast(t('voice.boardLook', { name: L.code }));
+    await ctx.sleep(120);
+  }
+  async function runOpenQuiz(type, ctx) {
+    const nc = nextClass();
+    if (!nc) { toast(t('play.descDone')); return; }
+    if (state.open.has(nc.code)) { await enterClassAsync(nc.code, ctx); return; }
+    if (nc.floor === state.floor) { openQuiz(nc.code); await ctx.sleep(220); return; }
+    toast(t('play.lockedNext', { name: nc.code }));
+    await runStairs(ctx);
+  }
+  async function runOut(ctx) {
+    camModeOverride = null;
+    if (quizOpen) closeModal();
+    const room = insideRoom();
+    if (room) {
+      const ok = await goToAsync(`cor_${state.floor}_${room.code}`, { speed: 2.8 });
+      if (ok && !ctx.cancelled()) { toast(t('voice.cameOut')); setBubble(t('play.descQuiz', { name: (nextClass() || { code: room.code }).code })); }
+    } else toast(t('voice.cameOut'));
+    await ctx.sleep(80);
+  }
+
+  async function runOneCommand(cmd, ctx) {
+    if (cmd.type === 'stand') {
+      if (avatar.isSeated) { const room = insideRoom(); avatar.standUp(floorY(room ? room.floor : state.floor)); }
+      else { avatar.play('stand'); }
+      toast(t('voice.stood'));
+      await ctx.sleep(440);
       return;
     }
-    if (cmd.type === 'cameraReset') { camModeOverride = null; toast(t('voice.backToAvatar')); return; }
+    if (cmd.type === 'sit') { await runSit(ctx); return; }
+    if (cmd.type === 'stairs') { await runStairs(ctx); return; }
+    if (cmd.type === 'floor') { await runFloor(cmd.floor, ctx); return; }
+    if (cmd.type === 'class') { await runClass(cmd, ctx); return; }
+    if (cmd.type === 'board') { await runBoard(ctx); return; }
+    if (cmd.type === 'open' || cmd.type === 'quiz') { await runOpenQuiz(cmd.type, ctx); return; }
+    if (cmd.type === 'out') { await runOut(ctx); return; }
+    if (cmd.type === 'greet') { avatar.play('bow'); toast(t('vmove.greet'), 1600); await ctx.sleep(760); return; }
+    if (cmd.type === 'wave') { avatar.play('greet'); toast(t('vmove.wave'), 1600); await ctx.sleep(760); return; }
+    if (cmd.type === 'cameraReset') { camModeOverride = null; toast(t('voice.backToAvatar')); await ctx.sleep(80); return; }
     if (cmd.type === 'home') { leave(); return; }
     toast(t('voice.unknown'), 2400);
   }
+
+  // 명령 문장 → 연속 행동 체인으로 실행 ("일어나서 1-2반 들어가" → [일어서기, 1-2반 들어가기])
+  function handleCommand(text, label) {
+    const cmds = parseCommandChain(text, roomsAll);
+    if (!cmds.length) { toast(t('voice.unknown'), 2600); return []; }
+    camModeOverride = null; // 기본 카메라 복귀 (필요 시 각 단계에서 다시 설정)
+    const steps = cmds.map((cmd) => ({ label: cmd.text || label || text, run: (ctx) => runOneCommand(cmd, ctx) }));
+    queue.run(steps);
+    return cmds;
+  }
+
+  // =========================================================================
+  // 공통 2모드 조작 — [🎤 말로 움직이기 | ⌨️ 자판으로 움직이기]
+  // =========================================================================
+  function renderVcmdChips() {
+    vcmdChips.innerHTML = CHAIN_CHIPS.map(([k, cmd]) => `<button type="button" class="vcmd-chip" data-cmd="${esc(cmd)}">${esc(t(k))}</button>`).join('');
+    vcmdChips.querySelectorAll('.vcmd-chip').forEach((b) => b.addEventListener('click', () => {
+      sfx.sfxTap();
+      vcmdInput.value = b.dataset.cmd;
+      submitVcmd(b.dataset.cmd);
+    }));
+  }
+  function submitVcmd(text) {
+    const txt = String(text || '').trim();
+    if (!txt) { try { vcmdInput.focus(); } catch (_) {} return; }
+    const heardEl = panel.querySelector('#pg-voice-heard');
+    if (heardEl) heardEl.textContent = t('voice.heard', { text: txt });
+    sfx.sfxTap();
+    handleCommand(txt, txt);
+  }
+  renderVcmdChips();
+  if (vcmdInput) vcmdInput.placeholder = t('vmode.inputPh');
+  if (vcmdSend) vcmdSend.setAttribute('aria-label', t('vmode.run'));
+  if (vcmdMic) { vcmdMic.setAttribute('aria-label', t('vmode.mic')); vcmdMic.title = t('vmode.mic'); }
+  if (moveHintEl) moveHintEl.textContent = t('vmode.moveHint');
+  vcmdSend?.addEventListener('click', () => submitVcmd(vcmdInput.value));
+  vcmdInput?.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); submitVcmd(vcmdInput.value); } });
+  vcmdMic?.addEventListener('click', toggleVoice);
+  const vmode = mountModeToggle(vmodeHost, {
+    voiceLabel: `🎤 ${esc(t('vmode.voice'))}`, keyLabel: `⌨️ ${esc(t('vmode.key'))}`,
+    onChange: (m) => { if (m === 'key') { try { vcmdInput && vcmdInput.blur(); } catch (_) {} } },
+  });
+
+  // 자판 모드: 방향키 + 터치 패드로 등록 지점 사이를 정밀하게 걷기
+  function nearestDoorCode(fl, x) {
+    let best = null, bd = 1e9;
+    roomsOnFloor(fl).forEach((r) => { const d = Math.abs(school.layout[r.code].doorX - x); if (d < bd) { bd = d; best = r.code; } });
+    return best || ((roomsOnFloor(fl)[0] || {}).code || null);
+  }
+  function kbdStep(dir) {
+    if (cleanedUp) return;
+    queue.cancel();
+    if (avatar.isSeated) standNow();
+    if (avatar.isMoving) return;
+    const fl = state.floor;
+    const ap = avatar.root.position;
+    const room = insideRoom();
+    const cor = [...roomsOnFloor(fl).map((r) => ({ id: `cor_${fl}_${r.code}`, code: r.code, x: school.layout[r.code].doorX })), { id: `cor_${fl}_L`, code: null, x: -12.4 }, { id: `cor_${fl}_R`, code: null, x: 12.4 }].sort((a, b) => a.x - b.x);
+    camModeOverride = null;
+    if (dir === 'left' || dir === 'right') {
+      if (room) { goTo(`cor_${fl}_${room.code}`, { speed: 3.2 }); return; }
+      if (ap.z < -1.25) { const code = nearestDoorCode(fl, ap.x); if (code) goTo(`cor_${fl}_${code}`, { speed: 3.2 }); return; }
+      let target = null;
+      if (dir === 'right') target = cor.find((n) => n.x > ap.x + 0.55);
+      else for (let i = cor.length - 1; i >= 0; i--) { if (cor[i].x < ap.x - 0.55) { target = cor[i]; break; } }
+      if (target) goTo(target.id, { speed: 3.4 });
+      return;
+    }
+    if (room) {
+      if (dir === 'up') {
+        const L = room;
+        goTo(`board_${L.code}`, { speed: 3.0, onArrive: () => { camModeOverride = 'board'; camTargetOverride = L.code; toast(t('voice.boardLook', { name: L.code })); } });
+      } else goTo(`cor_${fl}_${room.code}`, { speed: 3.2 });
+      return;
+    }
+    if (dir === 'up') {
+      if (ap.x > 12.2 && Math.abs(ap.z - 0.05) < 2.6) {
+        if (state.floor < lastFloor && state.stairsOpen[state.floor]) goUp(); else toast(t('voice.stairLocked'));
+        return;
+      }
+      if (state.floor === 3 && ap.x < -11.0) { if (state.exitOpen) doExit(); else toast(t('play.descExit')); return; }
+      const code = nearestDoorCode(fl, ap.x); if (!code) return;
+      if (ap.z <= -1.25) {
+        if (state.open.has(code) || state.done.has(code)) goTo(`room_${code}`, { speed: 3.0 });
+        else toast(t('play.lockedNext', { name: (nextClass() || { code }).code }));
+        return;
+      }
+      if (Math.abs(school.layout[code].doorX - ap.x) > 2.2) goTo(`cor_${fl}_${code}`, { speed: 3.2 });
+      else goTo(`door_${code}`, { speed: 3.0 });
+      return;
+    }
+    if (ap.z < -1.25) { const code = nearestDoorCode(fl, ap.x); if (code) goTo(`cor_${fl}_${code}`, { speed: 3.2 }); }
+  }
+  kbdPad.querySelectorAll('.kp-btn').forEach((b) => b.addEventListener('click', () => { sfx.sfxTap(); kbdStep(b.dataset.kdir); }));
+  const KDIR_KEYS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', KeyW: 'up', KeyS: 'down', KeyA: 'left', KeyD: 'right' };
+  function onKbdKey(e) {
+    if (cleanedUp || e.ctrlKey || e.metaKey || e.altKey) return;
+    const tg = e.target && e.target.tagName ? e.target.tagName.toLowerCase() : '';
+    if (tg === 'input' || tg === 'textarea' || tg === 'select' || (e.target && e.target.isContentEditable)) return;
+    if (isModalOpen()) return;
+    const dir = KDIR_KEYS[e.code]; if (!dir) return;
+    if (getControlMode() !== 'key') return;
+    e.preventDefault();
+    kbdStep(dir);
+  }
+  window.addEventListener('keydown', onKbdKey);
 
   // ---------- 나가기 ----------
   function leave() {
@@ -930,15 +1196,17 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
   else { restoreOrInit(); startGame(); showNameModal(); }
   // 이름 모달에서 입력 완료 시 restoreOrInit + startGame 재호출됨
   window.__hyPlay = {
-    state, school, avatar, engine, orbit, plans, roomsAll,
+    state, school, avatar, engine, orbit, plans, roomsAll, queue, vmode, seats: school.seats,
     get nextClass() { return nextClass(); }, get curNode() { return curNode; }, get quizOpen() { return quizOpen; },
-    actions: { openQuiz, enterClass, goUp, doExit, handleCommand, goTo, leave, findPath },
+    actions: { openQuiz, enterClass, goUp, doExit, handleCommand, goTo, leave, findPath, syncSchool, kbdStep, standNow, parseChain: (text) => parseCommandChain(text, roomsAll) },
   };
 
   function cleanup() {
     if (cleanedUp) return;
     cleanedUp = true;
     clearInterval(timerId);
+    try { queue.cancel(); } catch (_) {}
+    window.removeEventListener('keydown', onKbdKey);
     try { recog && recog.stop(); } catch (_) {}
     orbit.dispose();
     engine.dispose();

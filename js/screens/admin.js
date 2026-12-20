@@ -1,12 +1,12 @@
 // 한겨레중학교 3D 반탈출 — 전용 관리자 (불빛 순서 가이드 · 학습 분석 · 반별 문제 업로드 · 반 관리 · 연구/허브)
-import { t, esc } from '../core/i18n.js?v=20261220-desk3';
-import { header, bindHeader, sourceButton, bindSource, footer, HUB_URL } from './common.js?v=20261220-desk3';
-import * as store from '../core/store.js?v=20261220-desk3';
-import { openModal, closeModal, toast, fmtDate, fmtDur, fmtTime } from '../core/ui.js?v=20261220-desk3';
-import { exportExcel, downloadTemplate, parseQuestionFile } from '../core/excel.js?v=20261220-desk3';
-import { QUESTIONS, auditBank, buildRoundPlan, bankCount, validateQuestion } from '../data/questions.js?v=20261220-desk3';
-import { SUBJECTS, SUBJECT_IDS, subjectById, subjectByKo, floorInfo, FLOORS } from '../data/school.js?v=20261220-desk3';
-import { RESEARCH } from '../data/sources.js?v=20261220-desk3';
+import { t, esc } from '../core/i18n.js?v=20261220-vmove1';
+import { header, bindHeader, sourceButton, bindSource, footer, HUB_URL } from './common.js?v=20261220-vmove1';
+import * as store from '../core/store.js?v=20261220-vmove1';
+import { openModal, closeModal, toast, fmtDate, fmtDur, fmtTime, ICON_X } from '../core/ui.js?v=20261220-vmove1';
+import { exportExcel, downloadTemplate, parseQuestionFile } from '../core/excel.js?v=20261220-vmove1';
+import { QUESTIONS, auditBank, buildRoundPlan, bankCount, validateQuestion } from '../data/questions.js?v=20261220-vmove1';
+import { SUBJECTS, SUBJECT_IDS, subjectById, subjectByKo, floorInfo, FLOORS } from '../data/school.js?v=20261220-vmove1';
+import { RESEARCH } from '../data/sources.js?v=20261220-vmove1';
 
 const TABS = ['dash', 'students', 'log', 'bank', 'rooms', 'hub'];
 const TAB_KEY = { dash: 'admin.tabDash', students: 'admin.tabStudents', log: 'admin.tabLog', bank: 'admin.tabBank', rooms: 'admin.tabRooms', hub: 'admin.tabHub' };
@@ -87,7 +87,7 @@ export function mountAdmin(root, { rerender, query = {} } = {}) {
       <div class="kpi"><div class="kl">${esc(t('admin.kpiStudents'))}</div><div class="kv">${s.learners}</div><div class="ks">${esc(t('common.people'))}</div></div>
       <div class="kpi"><div class="kl">${esc(t('admin.kpiPlays'))}</div><div class="kv">${s.playsCount}</div><div class="ks">${esc(t('admin.colPlays'))}</div></div>
       <div class="kpi"><div class="kl">${esc(t('admin.kpiTime'))}</div><div class="kv">${Math.round(s.ms / 60000)}<span style="font-size:13px">${esc(t('common.min'))}</span></div><div class="ks">${esc(fmtTime(s.ms))}</div></div>
-      <div class="kpi"><div class="kl">${esc(t('admin.kpiScore'))}</div><div class="kv">${s.avgScore}</div><div class="ks">${esc(t('admin.kpiPlays'))}</div></div>
+      <div class="kpi"><div class="kl">${esc(t('admin.kpiScore'))}</div><div class="kv">${s.avgScore}</div><div class="ks">${esc(t('admin.kpiScoreSub'))}</div></div>
       <div class="kpi"><div class="kl">${esc(t('admin.kpiAcc'))}</div><div class="kv">${s.acc}%</div><div class="ks">${s.totalCorrect}/${s.totalQuestions}</div></div>
       <div class="kpi"><div class="kl">${esc(t('admin.kpiRate'))}</div><div class="kv">${s.completionRate}%</div><div class="ks">${s.completed}/${s.playsCount}</div></div>
     </div>`;
@@ -268,7 +268,7 @@ export function mountAdmin(root, { rerender, query = {} } = {}) {
     }).join('');
     const rows = (p.answers || []).map((a, i) => `<div class="q-item"><span>${i + 1}. ${esc(a.qid)} <small>[${esc(subjName(a.subject))}${a.classCode ? ' · ' + esc(a.classCode) + '반' : ''}]</small></span><small style="color:${a.correct ? '#0c7a4c' : '#b02a1f'};font-weight:900">${a.correct ? 'O' : 'X'}</small></div>`).join('');
     openModal(`
-      <button class="x" data-close>✕</button>
+      <button class="x" data-close aria-label="닫기">${ICON_X}</button>
       <h3>${esc(t('admin.detailTitle'))}</h3>
       <p>${esc(p.learner || '—')} · ${p.mode === 'quiz' ? esc(t('mode.quiz')) : '3D'} · ⭐ ${p.score || 0} · ${esc(fmtTime(p.durationMs))} · ${p.completed ? '✅' : '—'}</p>
       <div style="margin-top:10px">${bySub}</div>
@@ -316,7 +316,7 @@ export function mountAdmin(root, { rerender, query = {} } = {}) {
         ${byClass.length ? byClass.map(({ room, list }) => `
           <div style="margin-top:10px">
             <div style="font-weight:900;color:var(--navy);font-size:14px">${esc(room.code)} ${esc(room.name)} <span class="chip">${esc(t('admin.qCount', { n: list.length }))}</span></div>
-            ${list.map((q) => `<div class="q-item"><span>${esc(q.q)} <small>[${esc(subjName(q.subject))}] → ${esc(q.options[q.answer])}</small></span><button type="button" class="btn btn-sm btn-ghost" data-delq="${esc(q.id)}">✕</button></div>`).join('')}
+            ${list.map((q) => `<div class="q-item"><span>${esc(q.q)} <small>[${esc(subjName(q.subject))}] → ${esc(q.options[q.answer])}</small></span><button type="button" class="btn btn-sm btn-ghost" data-delq="${esc(q.id)}" aria-label="삭제" title="삭제">${ICON_X}</button></div>`).join('')}
           </div>`).join('') : `<p style="font-size:13px;color:var(--ink2)">${esc(t('admin.noCustom'))}</p>`}
       </div>
 
@@ -339,7 +339,7 @@ export function mountAdmin(root, { rerender, query = {} } = {}) {
     const custom = store.listCustom();
     const list = QUESTIONS.map((q) => ({ ...q, tag: `${t('admin.tabBank')}` })).concat(custom.map((q) => ({ ...q, tag: `${q.classCode}` })));
     openModal(`
-      <button class="x" data-close>✕</button>
+      <button class="x" data-close aria-label="닫기">${ICON_X}</button>
       <h3>${esc(t('admin.bankAll'))} <span class="sub" style="font-size:13px;color:var(--ink2)">${list.length}</span></h3>
       <div style="max-height:60vh;overflow:auto;margin-top:10px">
         ${list.map((q) => `<div class="q-item"><span>${esc(q.q)} <small>[${esc(subjName(q.subject))}${q.classCode ? ' · ' + esc(q.classCode) + '반' : ''}${q.grade ? ' · ' + q.grade + '학년' : ''}]</small></span><small style="white-space:normal;text-align:right">→ ${esc(q.options[q.answer])}</small></div>`).join('')}
@@ -418,7 +418,7 @@ export function mountAdmin(root, { rerender, query = {} } = {}) {
   function editRoomModal(code) {
     const r = store.getRoom(code); if (!r) return;
     openModal(`
-      <button class="x" data-close>✕</button>
+      <button class="x" data-close aria-label="닫기">${ICON_X}</button>
       <h3>${esc(t('admin.roomEdit'))} · ${esc(r.code)}</h3>
       <div class="field"><label>${esc(t('admin.roomName'))}</label><input id="er-name" maxlength="20" value="${esc(r.name)}"></div>
       <div class="field"><label>${esc(t('admin.roomTeacher'))}</label><input id="er-teacher" maxlength="20" value="${esc(r.teacher || '')}"></div>

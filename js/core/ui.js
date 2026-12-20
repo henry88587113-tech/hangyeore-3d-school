@@ -64,3 +64,21 @@ export function shuffle(arr) {
   for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
   return a;
 }
+
+// ---------- 인라인 SVG 아이콘 (폰트 의존 유니코드 글리프 깨짐(☒) 방지) ----------
+export const ICON_X = '<svg class="ic-svg ic-x" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M5 5l14 14M19 5L5 19"/></svg>';
+export const ICON_REFRESH = '<svg class="ic-svg ic-refresh" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>';
+export const ICON_RESET = '<svg class="ic-svg ic-reset" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12a8 8 0 1 0 2.34-5.66"/><path d="M4 4v5h5"/></svg>';
+
+// ---------- Esc 키로 열린 모달 닫기 (3곳 공통) ----------
+if (typeof window !== 'undefined' && !window.__escModalBound) {
+  window.__escModalBound = true;
+  window.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' && e.key !== 'Esc') return;
+    const root = document.getElementById('modal-root');
+    if (!root || root.style.display === 'none' || !root.innerHTML.trim()) return;
+    const btn = root.querySelector('.modal-close, [data-cinema-close], [data-close-modal], .x[data-close], .x, [data-close]');
+    if (btn) { try { btn.click(); e.preventDefault(); return; } catch (_) {} }
+    closeModal();
+  });
+}

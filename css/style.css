@@ -561,7 +561,7 @@ body.play-mode { overflow: hidden; }
 }
 
 
-/* ---------- WebGL 안전 화면 (20261221-zfix2) ---------- */
+/* ---------- WebGL 안전 화면 (20261221-rot360) ---------- */
 .webgl-fallback { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px 16px; box-sizing: border-box; background: linear-gradient(180deg, #eef5ff, #dceaff); }
 .webgl-fallback-card { width: 100%; max-width: 590px; background: #fff; border: 1.5px solid var(--line); border-radius: 26px; padding: 30px 22px; text-align: center; box-shadow: var(--shadow); }
 .webgl-fallback-emoji { width: 78px; height: 78px; margin: 0 auto 12px; border-radius: 22px; background: linear-gradient(145deg, #3b82f6, #1e3a8a); color: #fff; font-weight: 900; font-size: 28px; display: grid; place-items: center; box-shadow: 0 8px 20px rgba(37, 99, 235, .35); }
@@ -573,7 +573,7 @@ body.play-mode { overflow: hidden; }
 .webgl-fallback-note a { color: var(--blue); font-weight: 800; text-decoration: underline; }
 @media (min-width: 560px) { .webgl-fallback-btns { flex-direction: row; } .webgl-fallback-btns .btn { flex: 1; } }
 
-/* ================= 공통 2모드 조작 · 정밀 연속 이동 (20261221-zfix2) ================= */
+/* ================= 공통 2모드 조작 · 정밀 연속 이동 (20261221-rot360) ================= */
 .vmode-bar { position: absolute; left: 50%; top: 54px; transform: translateX(-50%); display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: rgba(8,20,44,.84); border: 1px solid rgba(255,255,255,.2); backdrop-filter: blur(8px); box-shadow: 0 6px 18px rgba(0,0,0,.28); z-index: 11; }
 .vmode-bar .vm-btn { border: 0; background: transparent; color: #dbe7ff; font-weight: 900; font-size: 12.5px; padding: 8px 13px; border-radius: 999px; white-space: nowrap; cursor: pointer; opacity: .8; }
 .vmode-bar .vm-btn.on { opacity: 1; }
@@ -621,11 +621,11 @@ body.vmode-key .vcmd-dock { display: none; }
   body.vmode-voice .assistant-bubble { bottom: 96px; }
 }
 
-/* ================= 인라인 SVG 아이콘 (✕ / ↻ 유니코드 글리프 대체 · 20261221-zfix2) ================= */
+/* ================= 인라인 SVG 아이콘 (✕ / ↻ 유니코드 글리프 대체 · 20261221-rot360) ================= */
 .ic-svg { display: inline-block; vertical-align: -0.16em; flex: none; pointer-events: none; }
 .x .ic-svg, .modal-close .ic-svg, .ch-x .ic-svg, .vp-close .ic-svg { vertical-align: -0.14em; }
 
-/* ================= 20261221-zfix2 — 모바일 심플 내비게이션 + 연속 자판 ================= */
+/* ================= 20261221-rot360 — 모바일 심플 내비게이션 + 연속 자판 ================= */
 .nav-task { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 9; display: flex; align-items: center; gap: 8px; max-width: min(640px, calc(100% - 280px)); background: linear-gradient(135deg, rgba(30,58,138,.95), rgba(37,99,235,.95)); color: #fff; border: 1.5px solid rgba(255,255,255,.35); border-radius: 999px; padding: 8px 15px; box-shadow: 0 8px 22px rgba(0,0,0,.32); backdrop-filter: blur(6px); pointer-events: none; }
 .nav-task .nt-main { font-weight: 900; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .nav-task .nt-meta { flex: none; font-weight: 900; font-size: 11px; color: #ffe28a; background: rgba(0,0,0,.2); border-radius: 999px; padding: 3px 8px; white-space: nowrap; }
@@ -708,4 +708,33 @@ body.hy-cta-on .assistant-bubble { bottom: var(--hy-bubble-bottom, 12px); }
   .play-panel { max-height: 48vh; }
   /* 짧은 가로 화면: 토스트를 한 줄 슬림하게 — 목표 배지와 [👆 클릭하세요] 사이에 들어가게 */
   .toast { padding: 7px 13px; font-size: 12px; line-height: 1.35; }
+}
+
+/* ================= 20261221-rot360 — 오른쪽 360° 시선 회전 (드래그 유지 + ◀ 🔄 ▶ 필) ================= */
+.play-canvas-wrap canvas { cursor: grab; }
+.play-canvas-wrap canvas.is-dragging { cursor: grabbing; }
+.cam-ctl { position: absolute; right: 14px; bottom: 214px; z-index: 10; display: flex; align-items: center; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(8, 20, 44, .72); border: 1px solid rgba(255, 255, 255, .22); backdrop-filter: blur(6px); box-shadow: 0 6px 18px rgba(0, 0, 0, .3); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.cam-ctl .cam-btn { width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .16); color: #fff; font-size: 15px; font-weight: 900; line-height: 1; display: grid; place-items: center; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+.cam-ctl .cam-btn:hover { background: rgba(255, 255, 255, .28); }
+.cam-ctl .cam-btn.active, .cam-ctl .cam-btn:active { background: rgba(255, 207, 90, .7); color: #3d2500; transform: scale(.95); }
+.cam-ctl .cam-reset { background: linear-gradient(135deg, #ffcf5a, #f59e0b); color: #3d2500; box-shadow: 0 2px 10px rgba(245, 158, 11, .45); }
+.cam-ctl .cam-reset:hover { background: linear-gradient(135deg, #ffd978, #fbbf24); }
+.cam-ctl .cam-reset .ic-svg { width: 19px; height: 19px; vertical-align: 0; }
+@media (max-width: 1100px) {
+  .cam-ctl { right: 8px; bottom: var(--hy-cam-bottom, 160px); }
+  .cam-ctl .cam-btn { width: 38px; height: 38px; font-size: 14px; }
+  .cam-ctl .cam-reset .ic-svg { width: 18px; height: 18px; }
+}
+@media (orientation: landscape) and (max-height: 620px) {
+  .cam-ctl { right: 8px; bottom: var(--hy-cam-bottom, 156px); padding: 3px; gap: 3px; }
+  .cam-ctl .cam-btn { width: 36px; height: 36px; font-size: 13px; }
+  .cam-ctl .cam-reset .ic-svg { width: 17px; height: 17px; }
+}
+@media (max-width: 720px) and (orientation: portrait) {
+  .cam-ctl { bottom: var(--hy-cam-bottom, 170px); padding: 3px; gap: 3px; }
+  .cam-ctl .cam-btn { width: 36px; height: 36px; font-size: 13px; }
+  .cam-ctl .cam-reset .ic-svg { width: 16px; height: 16px; }
+  /* 세로 폰: 노란 [👆 클릭하세요] 버튼이 오른쪽 시선 필 위로 오게 해 겹침 0 */
+  body.vmode-voice .near-cta { bottom: calc(var(--hy-cam-bottom, 170px) + 52px); }
+  body.vmode-key .near-cta { bottom: calc(var(--hy-cam-bottom, 170px) + 60px); }
 }

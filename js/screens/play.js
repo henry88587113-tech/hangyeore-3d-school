@@ -1,19 +1,19 @@
 // 한겨레중학교 3D 반탈출 — 3D 플레이 화면 (교실·복도·진짜 계단 이동 + 문제 풀이 + 음성 명령 + 폴백 칩)
-import { createEngine, attachOrbit, THREE } from '../three/engine.js?v=20261221-zfix2';
-import { createSchool, floorY, H_FLOOR, COR_H, ROOM_H } from '../three/school3d.js?v=20261221-zfix2';
-import { createAvatar } from '../three/avatar.js?v=20261221-zfix2';
-import { t, getLang, esc } from '../core/i18n.js?v=20261221-zfix2';
-import { openModal, closeModal, isModalOpen, toast, fmtTime, shuffle, ICON_X } from '../core/ui.js?v=20261221-zfix2';
-import { buildRoundPlan, QUESTIONS } from '../data/questions.js?v=20261221-zfix2';
-import { SUBJECTS, subjectById, floorInfo, SUBJECT_IDS } from '../data/school.js?v=20261221-zfix2';
-import * as sfx from '../core/sfx.js?v=20261221-zfix2';
-import * as store from '../core/store.js?v=20261221-zfix2';
-import { speechSupported, createRecognizer, parseCommand, parseCommandChain } from '../core/voice.js?v=20261221-zfix2';
-import { createActionQueue } from '../core/action-queue.js?v=20261221-zfix2';
-import { mountModeToggle, getControlMode } from '../core/control-mode.js?v=20261221-zfix2';
-import { triggerInstall } from '../core/pwa.js?v=20261221-zfix2';
-import { reportWebGLError, showWebGLFallback } from '../core/webgl-fallback.js?v=20261221-zfix2';
-import { speak as speakNeural, stopSpeak as stopNeuralSpeak } from '../core/neural-tts.js?v=20261221-zfix2';
+import { createEngine, attachOrbit, THREE } from '../three/engine.js?v=20261221-rot360';
+import { createSchool, floorY, H_FLOOR, COR_H, ROOM_H } from '../three/school3d.js?v=20261221-rot360';
+import { createAvatar } from '../three/avatar.js?v=20261221-rot360';
+import { t, getLang, esc } from '../core/i18n.js?v=20261221-rot360';
+import { openModal, closeModal, isModalOpen, toast, fmtTime, shuffle, ICON_X, ICON_RESET } from '../core/ui.js?v=20261221-rot360';
+import { buildRoundPlan, QUESTIONS } from '../data/questions.js?v=20261221-rot360';
+import { SUBJECTS, subjectById, floorInfo, SUBJECT_IDS } from '../data/school.js?v=20261221-rot360';
+import * as sfx from '../core/sfx.js?v=20261221-rot360';
+import * as store from '../core/store.js?v=20261221-rot360';
+import { speechSupported, createRecognizer, parseCommand, parseCommandChain } from '../core/voice.js?v=20261221-rot360';
+import { createActionQueue } from '../core/action-queue.js?v=20261221-rot360';
+import { mountModeToggle, getControlMode } from '../core/control-mode.js?v=20261221-rot360';
+import { triggerInstall } from '../core/pwa.js?v=20261221-rot360';
+import { reportWebGLError, showWebGLFallback } from '../core/webgl-fallback.js?v=20261221-rot360';
+import { speak as speakNeural, stopSpeak as stopNeuralSpeak } from '../core/neural-tts.js?v=20261221-rot360';
 
 const VOICE_CHIPS = [
   ['voice.cmdStairs', '계단 올라가'], ['voice.cmdFloor2', '2층 가'], ['voice.cmdFloor3', '3층 가'],
@@ -186,6 +186,11 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
       <div class="assistant-bubble hide" id="pg-bubble"></div>
       <button type="button" class="near-cta" id="pg-nearcta" hidden><span class="nc-main">👆 클릭하세요</span><span class="nc-sub" id="pg-nearcta-sub"></span></button>
       <div class="quick-chips" id="pg-quick" aria-label="빠른 이동"></div>
+      <div class="cam-ctl" id="pg-camctl" role="group" aria-label="${esc(t('cam.group'))}">
+        <button type="button" class="cam-btn" data-cam="left" aria-label="${esc(t('cam.left'))}" title="${esc(t('cam.left'))}">◀</button>
+        <button type="button" class="cam-btn cam-reset" data-cam="reset" aria-label="${esc(t('cam.reset'))}" title="${esc(t('cam.reset'))}">${ICON_RESET}</button>
+        <button type="button" class="cam-btn" data-cam="right" aria-label="${esc(t('cam.right'))}" title="${esc(t('cam.right'))}">▶</button>
+      </div>
       <button type="button" class="room-out-btn" id="pg-roomout" hidden>${esc(t('ux.roomOut'))}</button>
       <div class="fade-cover" id="pg-fade"></div>
       <div class="stage-toast" id="pg-stagetoast"></div>
@@ -219,6 +224,7 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
   const panelSlimText = root.querySelector('#pg-panelslim-text');
   const panelSlimAct = root.querySelector('#pg-panelslim-act');
   const roomOutBtn = root.querySelector('#pg-roomout');
+  const camCtl = root.querySelector('#pg-camctl');
 
   // ---------- 모바일 심플 내비게이션: 하단 패널은 기본 접힘(1줄 슬림 바 + ▲ 펼치기) ----------
   let panelExpanded = false;
@@ -263,6 +269,14 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
       }
     }
     docEl.style.setProperty('--hy-toast-bottom', `${Math.round(toastBottom)}px`);
+    // 오른쪽 시선 회전 필(◀ 🔄 ▶)은 우하단 퀵 칩 바로 위에 — 실제 높이를 재서 CSS 변수로 넘긴다(겹침 0)
+    if (window.innerWidth <= 1100) {
+      const qr = quickEl.getBoundingClientRect();
+      const qTop = qr.height > 1 ? sr.bottom - qr.top : 58;
+      docEl.style.setProperty('--hy-cam-bottom', `${Math.max(52, Math.round(qTop + 6))}px`);
+    } else {
+      docEl.style.removeProperty('--hy-cam-bottom');
+    }
   }
   applyPanelUi();
 
@@ -325,7 +339,10 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
   })();
   const orbit = attachOrbit(engine.camera, engine.renderer.domElement, {
     target: new THREE.Vector3(0, 1.2, 0), startTheta: -1.55, startPolar: 1.32, startDist: isSmall ? 7.8 : 6.4,
-    minDist: 2.4, maxDist: 12, minPolar: 0.65, maxPolar: 1.48,
+    minDist: 2.4, maxDist: 12, minPolar: 0.62, maxPolar: 2.0,
+    dragThreshold: 7, rotateSpeedX: 0.0060, rotateSpeedY: 0.0042,
+    autoApply: false, // 카메라 위치는 updateCamera 가 lookYaw/lookPitch + 벽 충돌(boom)로 매 프레임 계산
+    onTap: (e) => handleCanvasTap(e),
   });
 
   // ---------- 그래프(길찾기): 복도 · 교실 문 · 실제 계단 ----------
@@ -419,6 +436,7 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
     if (path.length === 1) { curNode = nodeId; onArrive && onArrive(); return true; }
     const pts = path.slice(1).map((id) => nodes.get(id));
     camModeOverride = null;
+    resetLook(); // 자동 이동(지금 할 일·퀵 칩) 시작 → 시선을 부드럽게 정면으로
     avatar.walkPath(pts, { speed, onArrive: () => { curNode = nodeId; onArrive && onArrive(); } });
     return true;
   }
@@ -439,16 +457,37 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
     return nearestNode(ap);
   }
 
-  // ---------- 카메라 모드 ----------
+  // ---------- 카메라 모드 + 사용자 360° 시선(look.yaw · look.pitch) ----------
   let curCamMode = 'corridor';
-  let camTrans = 0;
-  let corridorSnap = false;       // 교실에서 막 나왔을 때 복도 카메라 각도를 기본(복도 길 방향)으로 빠르게 복귀
   let camModeOverride = null;      // 'board'
   let camTargetOverride = null;
   const _tv = new THREE.Vector3();
   const _roomCamGoal = new THREE.Vector3();
   const _roomTgtGoal = new THREE.Vector3();
   const _offV = new THREE.Vector3();
+
+  // 사용자가 드래그·◀▶ 버튼으로 정한 시선 오프셋 — 손을 떼도 그대로 유지된다(스냅백 없음).
+  //   look.yaw  : 기본 카메라 방향 기준 좌우 360° 자유 회전(rad · 랩어라운드)
+  //   look.pitch: 기본 상하 기울기 기준 위아래 오프셋(rad · ±0.55 제한 → 뒤집히지 않음)
+  const LOOK_PITCH_MAX = 0.55;
+  const PHI_MIN = 0.72, PHI_MAX = 1.95;
+  const look = { yaw: 0, pitch: 0 };
+  let lookHoming = false;          // 자동 이동(지금 할 일)·↺ 시선 초기화 → 부드럽게 정면(0)으로
+  let baseThetaCur = -1.55, curBaseTheta = -1.55;
+  let basePhi = 1.32, baseDist = isSmall ? 7.8 : 6.4;
+
+  // 오른쪽 ◀ 🔄 ▶ 시선 회전 필 — 꾹 누르면 연속 회전(약 3초에 한 바퀴) · 톡 누르면 한 칸(≈30°)
+  const ROT_SPEED = 2.1;         // rad/s
+  const ROT_TAP_STEP = 0.52;     // rad (≈ 30°)
+  let rotHold = null;            // { dir, id, btn, applied }
+
+  function resetLook(instant = false) {
+    if (instant) { look.yaw = 0; look.pitch = 0; lookHoming = false; }
+    else lookHoming = true;
+  }
+  function wrapRad(a) { return Math.atan2(Math.sin(a), Math.cos(a)); }
+  function angDiff(a, b) { let d = ((b - a + Math.PI) % (Math.PI * 2)) - Math.PI; if (d < -Math.PI) d += Math.PI * 2; return d; }
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
 
   function roomOfAvatar() {
     const L = Object.values(school.layout).find((x) => Math.abs(x.cx - avatar.root.position.x) < x.roomW / 2 + 0.3 && Math.abs(floorY(x.floor) - avatar.root.position.y) < 1.6);
@@ -461,6 +500,11 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
     return code ? school.layout[code] : Object.values(school.layout)[0];
   }
 
+  // 카메라 계산 — 매 프레임 "기본 구도 + 사용자 시선(look)" 으로 새로 만든다.
+  // · 예전 코드는 손을 떼면(theta 유지 중이 아닐 때) 기본 각도로 강제로 되돌려서
+  //   180°를 넘기거나 교실 안에서 드래그하면 시점이 스냅백했다 → 이제 look 은 손을 떼도 유지.
+  // · 카메라 위치는 목표점 주위 궤도(360°) + 벽/바닥/천장 충돌(boom) — 좁은 복도·교실에서도
+  //   벽 밖으로 새지 않고 끊김 없이 한 바퀴 돈다.
   function updateCamera(dt, realDt = dt) {
     const ap = avatar.root.position;
     const rdt = Math.max(dt, realDt || dt);
@@ -469,86 +513,139 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
     else if (ap.z < -1.65 && roomOfAvatar()) mode = 'room';
     else if (state.floor === 3 && ap.x < -11.2 && Math.abs(ap.y - floorY(3)) < 1.2) mode = 'exit';
     if (mode !== curCamMode) {
-      if (curCamMode === 'room' && mode === 'corridor') corridorSnap = true;
-      curCamMode = mode; camTrans = 0;
+      // 모드가 바뀌면(교실 진입·복귀 등) 기본 구도가 달라지므로 사용자 시선은 정면으로
+      curCamMode = mode;
+      look.yaw = 0; look.pitch = 0; lookHoming = false;
     }
-    camTrans = Math.min(1, camTrans + rdt * 2.4);
     const k = Math.min(1, rdt * (mode === 'corridor' ? 3.4 : 3.6));
 
+    // 각 모드의 기본 카메라 구도(기준 시선·상하각·거리·목표점)와 카메라가 머무는 상자(벽 안쪽)
+    let baseTheta, phiGoal, distGoal, bounds;
     if (mode === 'room') {
-      // 교실 안 카메라 — 칠판 쪽(방 뒤)에서 문 쪽을 바라보는 고정 구도.
-      // 카메라가 책상·아바타를 따라 고정되어 있어 아바타가 어디에 있어도 절대 화면 밖으로 나가지 않고,
-      // 1-1 클리어 직후에도 아바타와 나갈 문이 한 화면에 함께 보임. D패드 방향도 화면 기준으로 일정함.
+      // 교실 안 카메라 — 기본은 칠판 쪽(방 뒤)에서 문 쪽을 바라보는 구도 (아바타+문이 한 화면)
       const L = roomOfAvatar() || boardRoom();
       const x0 = L.cx - L.roomW / 2, x1 = L.cx + L.roomW / 2, y0 = floorY(L.floor);
       const bias = -0.45 * clamp((ap.z + 7.0) / 3.0, 0.4, 1);
       _roomCamGoal.set(L.cx, y0 + 2.55, -8.05);
       _roomTgtGoal.set(clamp(ap.x + bias, x0 + 0.55, x1 - 0.55), y0 + 1.05, clamp(ap.z + 0.3, -7.95, -2.35));
+      _tv.copy(_roomTgtGoal);
       _offV.copy(_roomCamGoal).sub(_roomTgtGoal);
       const dGoal = Math.max(1.2, _offV.length());
-      const phiGoal = Math.acos(clamp(_offV.y / dGoal, -1, 1));
-      const thetaGoal = Math.atan2(_offV.x, _offV.z);
-      orbit.state.target.lerp(_roomTgtGoal, k);
-      orbit.state.phi += (phiGoal - orbit.state.phi) * Math.min(1, rdt * 6);
-      orbit.state.dist += (dGoal - orbit.state.dist) * Math.min(1, rdt * 6);
-      if (!orbit.isDragging()) orbit.state.theta += angDiff(orbit.state.theta, thetaGoal) * Math.min(1, rdt * 6);
-      orbit.apply();
-      const cam = engine.camera;
-      cam.position.x = clamp(cam.position.x, x0 + 0.35, x1 - 0.35);
-      cam.position.z = clamp(cam.position.z, -8.1, -2.3);
-      cam.position.y = clamp(cam.position.y, y0 + 0.8, y0 + ROOM_H - 0.12);
-      cam.lookAt(orbit.state.target);
-      return;
-    }
-
-    let phi = 1.32, dist = isSmall ? 7.8 : 6.4, wantTheta = orbit.state.theta;
-    if (mode === 'exit') {
+      phiGoal = Math.acos(clamp(_offV.y / dGoal, -1, 1));
+      baseTheta = Math.atan2(_offV.x, _offV.z);
+      distGoal = dGoal;
+      bounds = { x0: x0 + 0.38, x1: x1 - 0.38, y0: y0 + 0.45, y1: y0 + ROOM_H - 0.22, z0: -8.02, z1: -2.18 };
+    } else if (mode === 'exit') {
       _tv.set(-13.25, floorY(3) + 1.45, 0);
-      phi = 1.36; dist = isSmall ? 6.2 : 5.3; wantTheta = Math.PI / 2;
+      phiGoal = 1.36; distGoal = isSmall ? 6.2 : 5.3; baseTheta = Math.PI / 2;
+      bounds = { x0: -13.75, x1: 18.55, y0: floorY(3) + 0.45, y1: floorY(3) + COR_H - 0.25, z0: -1.78, z1: 1.78 };
     } else if (mode === 'board') {
       const L = (camTargetOverride && school.layout[camTargetOverride]) || boardRoom();
       _tv.set(L.cx, floorY(L.floor) + 1.6, -7.95);
-      phi = 1.5; dist = isSmall ? 4.6 : 4.05; wantTheta = 0;
+      phiGoal = 1.5; distGoal = isSmall ? 4.6 : 4.05; baseTheta = 0;
+      const x0 = L.cx - L.roomW / 2, x1 = L.cx + L.roomW / 2, y0 = floorY(L.floor);
+      bounds = { x0: x0 + 0.38, x1: x1 - 0.38, y0: y0 + 0.45, y1: y0 + ROOM_H - 0.22, z0: -8.02, z1: -2.18 };
     } else {
-      // 왼쪽 끝(1-1 문 앞 등)에서도 카메라가 벽에 막히지 않도록 시선 중심을 살짝 오른쪽으로
+      // 복도 — 아바타 왼쪽에서 복도 길(+x)을 바라보는 기본 구도
       const dDist = isSmall ? 7.8 : 6.4;
       let tx = ap.x;
-      if (tx - dDist * 0.92 < -13.5) tx = -13.5 + dDist * 0.92;
-      _tv.set(tx, ap.y + 1.2, ap.z + 0.16);
-      wantTheta = -1.55;
+      if (tx - dDist * 0.92 < -13.5) tx = -13.5 + dDist * 0.92; // 왼쪽 끝(1-1 문 앞)에서도 카메라가 벽에 막히지 않게 시선 중심을 오른쪽으로
+      // 시선을 돌리는 동안(드래그·◀▶·유지된 look)에는 중심을 아바타로 → 한 바퀴 어느 각도에서도 아바타가 화면 안에 남는다
+      const orbitBlend = clamp(Math.abs(look.yaw) / 0.5, 0, 1);
+      _tv.set(ap.x + (tx - ap.x) * (1 - orbitBlend), ap.y + 1.2, ap.z + 0.16);
+      phiGoal = 1.32; distGoal = dDist; baseTheta = -1.55;
+      bounds = { x0: -13.75, x1: 18.55, y0: ap.y + 0.45, y1: ap.y + COR_H - 0.25, z0: -1.45, z1: 1.72 };
     }
+
+    // 목표점 · 기본 시선각 · 기본 상하각 · 거리 부드럽게 추적
     orbit.state.target.lerp(_tv, k);
-    orbit.state.phi += (phi - orbit.state.phi) * Math.min(1, rdt * 3);
-    orbit.state.dist += (dist - orbit.state.dist) * Math.min(1, rdt * 3);
-    if (!orbit.isDragging()) {
-      const thDiff = angDiff(orbit.state.theta, wantTheta);
-      if (mode === 'corridor' && corridorSnap) {
-        // 교실 → 복도 전환: 복도 기본 카메라(아바타 옆에서 복도 길 방향)로 빠르게 복귀
-        orbit.state.theta += thDiff * Math.min(1, rdt * 7);
-        if (Math.abs(thDiff) < 0.06) corridorSnap = false;
-      } else if (mode === 'corridor' && Math.abs(thDiff) > 2.2) orbit.state.theta += thDiff * Math.min(1, rdt * 1.6);
-      if (mode !== 'corridor') orbit.state.theta += thDiff * Math.min(1, rdt * 3);
-    }
-    orbit.apply();
-    const cam = engine.camera;
-    if (mode === 'board') {
-      const L = (camTargetOverride && school.layout[camTargetOverride]) || boardRoom(); const y0 = floorY(L.floor);
-      cam.position.x = clamp(cam.position.x, L.cx - L.roomW / 2 + 0.3, L.cx + L.roomW / 2 - 0.3);
-      cam.position.z = clamp(cam.position.z, -8.1, -2.3);
-      cam.position.y = clamp(cam.position.y, y0 + 0.7, y0 + ROOM_H - 0.15);
-    } else if (mode === 'exit') {
-      cam.position.x = clamp(cam.position.x, -13.8, -5.5);
-      cam.position.z = clamp(cam.position.z, -1.8, 1.85);
-      cam.position.y = clamp(cam.position.y, floorY(3) + 0.8, floorY(3) + COR_H - 0.15);
+    baseThetaCur += angDiff(baseThetaCur, baseTheta) * Math.min(1, rdt * 6);
+    const kr = Math.min(1, rdt * (mode === 'room' ? 6 : 3));
+    basePhi += (phiGoal - basePhi) * kr;
+    baseDist += (distGoal - baseDist) * kr;
+    curBaseTheta = baseThetaCur;
+
+    if (orbit.isDragging()) {
+      // 드래그 중: 엔진(attachOrbit)이 갱신한 theta/phi 에서 사용자 시선 오프셋을 읽는다
+      look.yaw = wrapRad(orbit.state.theta - baseThetaCur);
+      look.pitch = clamp(orbit.state.phi - basePhi, -LOOK_PITCH_MAX, LOOK_PITCH_MAX);
+      lookHoming = false;
     } else {
-      cam.position.x = clamp(cam.position.x, -13.6, 18.55);
-      cam.position.z = clamp(cam.position.z, -1.82, 1.86);
-      cam.position.y = clamp(cam.position.y, 0.75, floorY(3) + H_FLOOR + COR_H - 0.3);
+      if (rotHold) {
+        // ◀ ▶ 회전 버튼을 누르고 있는 동안 연속 회전
+        const d = rotHold.dir * ROT_SPEED * Math.min(rdt, 0.1);
+        look.yaw = wrapRad(look.yaw + d);
+        rotHold.applied += Math.abs(d);
+        lookHoming = false;
+      }
+      if (lookHoming) {
+        // 자동 이동(지금 할 일)·↺ 시선 초기화 → 부드럽게 정면으로
+        const homeK = Math.min(0.62, Math.min(rdt, 0.10) * 6.5); // 프레임이 한 번 튀어도(0.5s) 한 프레임에 확 꺾이지 않게 상한
+        look.yaw += angDiff(look.yaw, 0) * homeK;
+        look.pitch += (0 - look.pitch) * homeK;
+        if (Math.abs(look.yaw) < 0.012 && Math.abs(look.pitch) < 0.012) { look.yaw = 0; look.pitch = 0; lookHoming = false; }
+      }
     }
-    cam.lookAt(orbit.state.target);
+
+    const theta = baseThetaCur + look.yaw;
+    const phi = clamp(basePhi + look.pitch, PHI_MIN, PHI_MAX);
+    orbit.state.theta = theta;
+    orbit.state.phi = phi;
+    orbit.state.dist = baseDist;
+
+    // 궤도 위 카메라 위치 + 벽/바닥/천장 충돌(boom): 목표점에서 카메라 방향으로 나가다 상자에 닿으면 그만큼 당긴다
+    const tgt = orbit.state.target;
+    const ox = Math.sin(phi) * Math.sin(theta), oy = Math.cos(phi), oz = Math.sin(phi) * Math.cos(theta);
+    let t = baseDist;
+    if (ox > 1e-5) t = Math.min(t, (bounds.x1 - tgt.x) / ox); else if (ox < -1e-5) t = Math.min(t, (bounds.x0 - tgt.x) / ox);
+    if (oy > 1e-5) t = Math.min(t, (bounds.y1 - tgt.y) / oy); else if (oy < -1e-5) t = Math.min(t, (bounds.y0 - tgt.y) / oy);
+    if (oz > 1e-5) t = Math.min(t, (bounds.z1 - tgt.z) / oz); else if (oz < -1e-5) t = Math.min(t, (bounds.z0 - tgt.z) / oz);
+    t = Math.max(0.8, Math.min(t, baseDist));
+    const cam = engine.camera;
+    cam.position.set(tgt.x + ox * t, tgt.y + oy * t, tgt.z + oz * t);
+    cam.position.x = clamp(cam.position.x, bounds.x0, bounds.x1);
+    cam.position.y = clamp(cam.position.y, bounds.y0, bounds.y1);
+    cam.position.z = clamp(cam.position.z, bounds.z0, bounds.z1);
+    cam.lookAt(tgt);
   }
-  function angDiff(a, b) { let d = ((b - a + Math.PI) % (Math.PI * 2)) - Math.PI; if (d < -Math.PI) d += Math.PI * 2; return d; }
-  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+
+  // ---------- 오른쪽 시선 회전 필(◀ 🔄 ▶) — 톡/꾹 · 멀티터치 독립(pointerId + 캡처) ----------
+  function endRotHold(e) {
+    if (!rotHold) return;
+    if (e && e.pointerId != null && rotHold.id != null && e.pointerId !== rotHold.id) return;
+    const { btn, applied, dir } = rotHold;
+    rotHold = null;
+    btn.classList.remove('active');
+    // 톡 눌렀을 때도 한 칸(≈30°)은 확실히 돌아가게 남은 양을 채운다
+    if (applied < ROT_TAP_STEP) { look.yaw = wrapRad(look.yaw + dir * (ROT_TAP_STEP - applied)); lookHoming = false; }
+  }
+  camCtl?.querySelectorAll('.cam-btn').forEach((btn) => {
+    const kind = btn.dataset.cam;
+    btn.addEventListener('contextmenu', (e) => e.preventDefault());
+    if (kind === 'reset') {
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        try { btn.blur(); } catch (_) {}
+        sfx.sfxTap();
+        resetLook();
+        stageToast(`↺ ${t('cam.resetToast')}`, 1100);
+      });
+      return;
+    }
+    const dir = kind === 'left' ? 1 : -1; // ◀ = 시점 왼쪽 회전 · ▶ = 시점 오른쪽 회전
+    btn.addEventListener('pointerdown', (e) => {
+      if (e.button != null && e.button > 0) return;
+      e.preventDefault(); sfx.sfxTap();
+      try { btn.setPointerCapture && btn.setPointerCapture(e.pointerId); } catch (_) {}
+      if (rotHold && rotHold.btn) rotHold.btn.classList.remove('active');
+      rotHold = { dir, id: e.pointerId, btn, applied: 0 };
+      btn.classList.add('active');
+      lookHoming = false;
+    });
+    btn.addEventListener('pointerup', endRotHold);
+    btn.addEventListener('pointercancel', endRotHold);
+    btn.addEventListener('lostpointercapture', endRotHold);
+  });
 
   // ---------- HUD ----------
   function updateHud() {
@@ -589,6 +686,7 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
       const ok = goTo(`door_${code}`, { speed: 3.0 });
       if (ok === null) toast(t('voice.noPath'));
     }));
+    syncBottomUi();
   }
 
   function setBubble(txt) { bubble.textContent = txt; bubble.classList.remove('hide'); }
@@ -1050,15 +1148,12 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
   }
 
   // ---------- 클릭(레이캐스트) ----------
-  let downPt = null;
+  // attachOrbit 이 "7px 미만 짧은 탭"일 때만 onTap → handleCanvasTap 을 부른다.
+  // (드래그 회전과 탭이 서로 새지 않음 · 멀티터치에서도 시점 회전 손가락과 독립)
   const dom = engine.renderer.domElement;
-  dom.addEventListener('pointerdown', (e) => { downPt = { x: e.clientX, y: e.clientY, t: Date.now() }; try { const ae = document.activeElement; if (ae && ae.blur && ae !== document.body) ae.blur(); } catch (_) {} });
-  dom.addEventListener('pointerup', (e) => {
-    if (!downPt) return;
-    const moved = Math.hypot(e.clientX - downPt.x, e.clientY - downPt.y);
-    const dt = Date.now() - downPt.t; downPt = null;
-    if (moved > 9 || dt > 600) return;
-    if (orbit.isDragging()) return;
+  function handleCanvasTap(e) {
+    if (cleanedUp || isModalOpen()) return;
+    try { const ae = document.activeElement; if (ae && ae.blur && ae !== document.body) ae.blur(); } catch (_) {}
     engine.camera.userData.domRect = dom.getBoundingClientRect();
     const hit = school.pick(e.clientX, e.clientY, engine.camera);
     if (!hit) return;
@@ -1066,7 +1161,7 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
     else if (hit.kind === 'stairs') onStairsClick();
     else if (hit.kind === 'exit') onExitClick();
     else if (hit.kind === 'corridor') onCorridorClick(hit);
-  });
+  }
 
   function onDoorClick(code) {
     queue.cancel();
@@ -1163,6 +1258,7 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
       if (path.length === 1) { curNode = nodeId; try { onArrive && onArrive(); } catch (_) {} resolve(true); return; }
       const pts = path.slice(1).map((id) => nodes.get(id));
       if (camClear) camModeOverride = null;
+      resetLook(); // 자동 이동 시작 → 시선을 부드럽게 정면으로
       pendingArrive = resolve;
       avatar.walkPath(pts, { speed, onArrive: () => {
         curNode = nodeId;
@@ -1327,7 +1423,7 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
     if (cmd.type === 'out') { await runOut(ctx); return; }
     if (cmd.type === 'greet') { avatar.play('bow'); toast(t('vmove.greet'), 1600); await ctx.sleep(760); return; }
     if (cmd.type === 'wave') { avatar.play('greet'); toast(t('vmove.wave'), 1600); await ctx.sleep(760); return; }
-    if (cmd.type === 'cameraReset') { camModeOverride = null; toast(t('voice.backToAvatar')); await ctx.sleep(80); return; }
+    if (cmd.type === 'cameraReset') { camModeOverride = null; resetLook(); toast(t('voice.backToAvatar')); await ctx.sleep(80); return; }
     if (cmd.type === 'home') { leave(); return; }
     toast(t('voice.unknown'), 2400);
   }
@@ -1508,7 +1604,7 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
     if (e.code.startsWith('Arrow')) e.preventDefault();
   }
   function onFreeKeyUp(e) { move.keys.delete(e.code); }
-  function onFreeBlur() { move.keys.clear(); releasePad(); }
+  function onFreeBlur() { move.keys.clear(); releasePad(); if (rotHold) endRotHold(); }
   window.addEventListener('keydown', onFreeKeyDown);
   window.addEventListener('keyup', onFreeKeyUp);
   window.addEventListener('blur', onFreeBlur);
@@ -1612,7 +1708,9 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
     const first = roomsOnFloor(startFloor)[0];
     setAvatarAtNode(first ? `cor_${startFloor}_${first.code}` : `cor_${startFloor}_R`);
     curCamMode = 'corridor';
-    orbit.state.theta = -1.55; orbit.state.phi = 1.32; orbit.state.dist = isSmall ? 7.8 : 6.4;
+    look.yaw = 0; look.pitch = 0; lookHoming = false; rotHold = null;
+    baseThetaCur = -1.55; curBaseTheta = -1.55; basePhi = 1.32; baseDist = isSmall ? 7.8 : 6.4;
+    orbit.state.theta = -1.55; orbit.state.phi = 1.32; orbit.state.dist = baseDist;
     orbit.state.target.set(avatar.position.x, avatar.position.y + 1.2, avatar.position.z + 0.16);
     orbit.apply();
     renderPanel();
@@ -1632,7 +1730,9 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
     get navText() { return navTextEl ? navTextEl.textContent : ''; },
     get nearCta() { return { hidden: nearCta.hidden, kind: nearCta.dataset.kind || '', sub: nearCtaSub.textContent }; },
     get panelCollapsed() { return panel.classList.contains('m-collapsed'); },
-    actions: { openQuiz, enterClass, goUp, doExit, handleCommand, goTo, leave, findPath, syncSchool, kbdStep, standNow, updateNavTask, clearNode: () => { curNode = null; }, parseChain: (text) => parseCommandChain(text, roomsAll) },
+    get camMode() { return curCamMode; },
+    get look() { return { yaw: look.yaw, pitch: look.pitch, homing: lookHoming, baseTheta: curBaseTheta, phi: orbit.state.phi, dragging: orbit.isDragging(), rotHold: rotHold ? rotHold.dir : 0 }; },
+    actions: { openQuiz, enterClass, goUp, doExit, handleCommand, goTo, leave, findPath, syncSchool, kbdStep, standNow, updateNavTask, clearNode: () => { curNode = null; }, parseChain: (text) => parseCommandChain(text, roomsAll), resetLook, setLook: (y, p) => { look.yaw = y || 0; look.pitch = clamp(p || 0, -LOOK_PITCH_MAX, LOOK_PITCH_MAX); lookHoming = false; } },
   };
 
   function cleanup() {

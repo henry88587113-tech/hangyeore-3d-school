@@ -1,5 +1,5 @@
 // 한겨레중학교 3D 반탈출 — Three.js r160 렌더링 엔진 (로컬 번들 · 외부 CDN 없음)
-import * as THREE from '../vendor/three.module.min.js?v=20261221-zfix2';
+import * as THREE from '../vendor/three.module.min.js?v=20261221-rot360';
 export { THREE };
 
 export function createEngine(container) {
@@ -203,10 +203,19 @@ export function capSpriteSize(sprite, { maxH = 0.16, maxW = 0.5 } = {}) {
   return sprite;
 }
 
-// ---------- 카메라 컨트롤 (드래그 회전 + 휠 줌 · 터치 지원) ----------
-export function attachOrbit(camera, dom, { target = new THREE.Vector3(0, 1.2, 0), minDist = 2.6, maxDist = 13, minPolar = 0.55, maxPolar = 1.48, startTheta = 0, startPolar = 1.3, startDist = 7.6 } = {}) {
+// ---------- 카메라 컨트롤 (드래그 회전 + 휠 줌 · 터치/마우스/펜 포인터 · 멀티터치 안전) ----------
+// · 예전 touchstart/touchmove 의 e.touches[0] 방식은 왼손 D-패드를 먼저 누른 채 오른손으로 드래그하면
+//   touches[0] 이 D-패드 손가락이라 시점이 전혀 돌지 않았다 → pointerId 단위 추적으로 교체.
+// · 7px 넘게 움직여야 드래그 회전 시작(그 아래는 탭 = 문·계단·바닥 클릭) → 드래그가 바닥 탭으로 새지 않음.
+// · autoApply=false 이면 state 만 갱신하고 onRotate 콜백을 부른다(플레이 화면이 lookYaw/lookPitch 로 소유).
+export function attachOrbit(camera, dom, {
+  target = new THREE.Vector3(0, 1.2, 0), minDist = 2.6, maxDist = 13, minPolar = 0.55, maxPolar = 1.48,
+  startTheta = 0, startPolar = 1.3, startDist = 7.6,
+  dragThreshold = 7, rotateSpeedX = 0.0060, rotateSpeedY = 0.0042,
+  autoApply = true, onRotate = null, onDragStart = null, onDragEnd = null, onTap = null,
+} = {}) {
   const state = { theta: startTheta, phi: startPolar, dist: startDist, target: target.clone() };
-  let dragging = false, lastX = 0, lastY = 0;
+  let pointerId = null, dragging = false, moved = false, lastX = 0, lastY = 0, startX = 0, startY = 0, downT = 0;
 
   function apply() {
     const r = state.dist;
@@ -220,37 +229,60 @@ export function attachOrbit(camera, dom, { target = new THREE.Vector3(0, 1.2, 0)
   }
   apply();
 
-  function down(e) {
-    const p = e.touches ? e.touches[0] : e;
-    dragging = true; lastX = p.clientX; lastY = p.clientY;
+  function onPointerDown(e) {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (pointerId !== null) return; // 이미 시점을 돌리는 손가락이 있으면 다른 손가락은 무시 (D-패드 등은 각자 처리)
+    pointerId = e.pointerId;
+    dragging = true; moved = false;
+    startX = lastX = e.clientX; startY = lastY = e.clientY; downT = performance.now();
+    try { dom.setPointerCapture && dom.setPointerCapture(e.pointerId); } catch (_) {}
   }
-  function move(e) {
-    if (!dragging) return;
-    const p = e.touches ? e.touches[0] : e;
-    const dx = p.clientX - lastX, dy = p.clientY - lastY;
-    lastX = p.clientX; lastY = p.clientY;
-    state.theta -= dx * 0.0055;
-    state.phi = Math.max(minPolar, Math.min(maxPolar, state.phi - dy * 0.0045));
-    apply();
+  function onPointerMove(e) {
+    if (pointerId === null || e.pointerId !== pointerId) return;
+    const dx = e.clientX - lastX, dy = e.clientY - lastY;
+    lastX = e.clientX; lastY = e.clientY;
+    if (!moved) {
+      if (Math.hypot(e.clientX - startX, e.clientY - startY) <= dragThreshold) return;
+      moved = true;
+      try { dom.classList.add('is-dragging'); } catch (_) {}
+      onDragStart && onDragStart(e, state);
+    }
+    if (e.pointerType === 'mouse' && pointerId !== null && e.buttons === 0) { finishPointer(e, true); return; }
+    state.theta -= dx * rotateSpeedX;
+    state.phi = Math.max(minPolar, Math.min(maxPolar, state.phi - dy * rotateSpeedY));
+    if (autoApply) apply();
+    onRotate && onRotate(state, e);
     if (e.cancelable) e.preventDefault();
   }
-  function up() { dragging = false; }
-  function wheel(e) {
+  function finishPointer(e, cancelled) {
+    if (pointerId === null || e.pointerId !== pointerId) return;
+    const wasMoved = moved;
+    pointerId = null; dragging = false; moved = false;
+    try { dom.classList.remove('is-dragging'); } catch (_) {}
+    try { dom.releasePointerCapture && dom.releasePointerCapture(e.pointerId); } catch (_) {}
+    if (wasMoved) { onDragEnd && onDragEnd(e, state); return; }
+    if (!cancelled) {
+      const dt = performance.now() - downT;
+      if (dt <= 700) onTap && onTap(e, state);
+    }
+  }
+  const onPointerUp = (e) => finishPointer(e, false);
+  const onPointerCancel = (e) => finishPointer(e, true);
+  function onWheel(e) {
     state.dist = Math.max(minDist, Math.min(maxDist, state.dist + Math.sign(e.deltaY) * 0.6));
-    apply();
+    if (autoApply) apply();
     e.preventDefault();
   }
-  dom.addEventListener('mousedown', down);
-  window.addEventListener('mousemove', move);
-  window.addEventListener('mouseup', up);
-  dom.addEventListener('touchstart', down, { passive: true });
-  dom.addEventListener('touchmove', move, { passive: false });
-  dom.addEventListener('touchend', up);
-  dom.addEventListener('wheel', wheel, { passive: false });
+  dom.addEventListener('pointerdown', onPointerDown);
+  dom.addEventListener('pointermove', onPointerMove);
+  dom.addEventListener('pointerup', onPointerUp);
+  dom.addEventListener('pointercancel', onPointerCancel);
+  dom.addEventListener('wheel', onWheel, { passive: false });
 
   return {
     state, apply,
-    isDragging() { return dragging; },
+    isDragging() { return dragging && moved; },
+    isPointerDown() { return pointerId !== null; },
     setTarget(v) { state.target.copy(v); apply(); },
     smoothTo(target, { dist = null, phi = null, theta = null, speed = 3.2 } = {}) {
       const from = { t: state.target.clone(), d: state.dist, p: state.phi, th: state.theta };
@@ -268,13 +300,11 @@ export function attachOrbit(camera, dom, { target = new THREE.Vector3(0, 1.2, 0)
       };
     },
     dispose() {
-      dom.removeEventListener('mousedown', down);
-      window.removeEventListener('mousemove', move);
-      window.removeEventListener('mouseup', up);
-      dom.removeEventListener('touchstart', down);
-      dom.removeEventListener('touchmove', move);
-      dom.removeEventListener('touchend', up);
-      dom.removeEventListener('wheel', wheel);
+      dom.removeEventListener('pointerdown', onPointerDown);
+      dom.removeEventListener('pointermove', onPointerMove);
+      dom.removeEventListener('pointerup', onPointerUp);
+      dom.removeEventListener('pointercancel', onPointerCancel);
+      dom.removeEventListener('wheel', onWheel);
     },
   };
 }

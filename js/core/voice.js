@@ -1,5 +1,5 @@
 // 한겨레중학교 3D 반탈출 — 음성 명령 (SpeechRecognition ko-KR) 파서·헬퍼
-import { splitChain } from './action-queue.js?v=20261221-zfix2';
+import { splitChain } from './action-queue.js?v=20261221-rot360';
 const SR = typeof window !== 'undefined' ? (window.SpeechRecognition || window.webkitSpeechRecognition) : null;
 
 export function speechSupported() { return !!SR; }
@@ -92,7 +92,7 @@ export function parseCommand(raw, rooms = []) {
 
   // 7) 나와 / 돌아와 / 홈
   if (/나와|나가|밖으로|come out|exit|sal/.test(t)) return { type: 'out' };
-  if (/시점|카메라|돌아와|원래|camera|reset/.test(t)) return { type: 'cameraReset' };
+  if (/시점|시선|카메라|돌아와|원래|camera|reset/.test(t)) return { type: 'cameraReset' };
   if (/홈|처음|메인|home/.test(t)) return { type: 'home' };
 
   // 8) 인사 · 손 흔들기

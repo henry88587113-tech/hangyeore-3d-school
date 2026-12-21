@@ -437,7 +437,6 @@ body.play-mode { overflow: hidden; }
   .kpis { grid-template-columns: repeat(3, 1fr); }
   .stu-cards { grid-template-columns: 1fr; }
   .bank-cats { grid-template-columns: repeat(3, 1fr); }
-  .play-panel.desktop { display: none; }
   .hero-scene-tags { display: none; }
 }
 @media (max-width: 720px) {
@@ -562,7 +561,7 @@ body.play-mode { overflow: hidden; }
 }
 
 
-/* ---------- WebGL 안전 화면 (20261220-tts1) ---------- */
+/* ---------- WebGL 안전 화면 (20261221-zfix1) ---------- */
 .webgl-fallback { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px 16px; box-sizing: border-box; background: linear-gradient(180deg, #eef5ff, #dceaff); }
 .webgl-fallback-card { width: 100%; max-width: 590px; background: #fff; border: 1.5px solid var(--line); border-radius: 26px; padding: 30px 22px; text-align: center; box-shadow: var(--shadow); }
 .webgl-fallback-emoji { width: 78px; height: 78px; margin: 0 auto 12px; border-radius: 22px; background: linear-gradient(145deg, #3b82f6, #1e3a8a); color: #fff; font-weight: 900; font-size: 28px; display: grid; place-items: center; box-shadow: 0 8px 20px rgba(37, 99, 235, .35); }
@@ -574,7 +573,7 @@ body.play-mode { overflow: hidden; }
 .webgl-fallback-note a { color: var(--blue); font-weight: 800; text-decoration: underline; }
 @media (min-width: 560px) { .webgl-fallback-btns { flex-direction: row; } .webgl-fallback-btns .btn { flex: 1; } }
 
-/* ================= 공통 2모드 조작 · 정밀 연속 이동 (20261220-tts1) ================= */
+/* ================= 공통 2모드 조작 · 정밀 연속 이동 (20261221-zfix1) ================= */
 .vmode-bar { position: absolute; left: 50%; top: 54px; transform: translateX(-50%); display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: rgba(8,20,44,.84); border: 1px solid rgba(255,255,255,.2); backdrop-filter: blur(8px); box-shadow: 0 6px 18px rgba(0,0,0,.28); z-index: 11; }
 .vmode-bar .vm-btn { border: 0; background: transparent; color: #dbe7ff; font-weight: 900; font-size: 12.5px; padding: 8px 13px; border-radius: 999px; white-space: nowrap; cursor: pointer; opacity: .8; }
 .vmode-bar .vm-btn.on { opacity: 1; }
@@ -605,7 +604,7 @@ body.vmode-key .kbd-pad { display: grid; }
 body.vmode-key .move-hint { display: block; }
 body.vmode-voice .assistant-bubble { bottom: 108px; }
 body.vmode-key .vcmd-dock { display: none; }
-@media (max-width: 980px) {
+@media (max-width: 1100px) {
   .vcmd-dock { left: 50%; width: calc(100% - 16px); bottom: 8px; }
   .move-hint { bottom: 8px; left: 8px; right: auto; }
   .kbd-pad { bottom: 44px; }
@@ -621,14 +620,12 @@ body.vmode-key .vcmd-dock { display: none; }
   .move-hint { right: 8px; left: auto; bottom: 158px; font-size: 10.5px; max-width: calc(100% - 16px); white-space: normal; text-align: right; }
   body.vmode-voice .assistant-bubble { bottom: 96px; }
 }
-body.vmode-voice #toast-root { bottom: 168px; }
-@media (max-width: 720px) { body.vmode-voice #toast-root { bottom: 104px; } }
 
-/* ================= 인라인 SVG 아이콘 (✕ / ↻ 유니코드 글리프 대체 · 20261220-tts1) ================= */
+/* ================= 인라인 SVG 아이콘 (✕ / ↻ 유니코드 글리프 대체 · 20261221-zfix1) ================= */
 .ic-svg { display: inline-block; vertical-align: -0.16em; flex: none; pointer-events: none; }
 .x .ic-svg, .modal-close .ic-svg, .ch-x .ic-svg, .vp-close .ic-svg { vertical-align: -0.14em; }
 
-/* ================= 20261220-tts1 — 모바일 심플 내비게이션 + 연속 자판 ================= */
+/* ================= 20261221-zfix1 — 모바일 심플 내비게이션 + 연속 자판 ================= */
 .nav-task { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 9; display: flex; align-items: center; gap: 8px; max-width: min(640px, calc(100% - 280px)); background: linear-gradient(135deg, rgba(30,58,138,.95), rgba(37,99,235,.95)); color: #fff; border: 1.5px solid rgba(255,255,255,.35); border-radius: 999px; padding: 8px 15px; box-shadow: 0 8px 22px rgba(0,0,0,.32); backdrop-filter: blur(6px); pointer-events: none; }
 .nav-task .nt-main { font-weight: 900; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .nav-task .nt-meta { flex: none; font-weight: 900; font-size: 11px; color: #ffe28a; background: rgba(0,0,0,.2); border-radius: 999px; padding: 3px 8px; white-space: nowrap; }
@@ -643,7 +640,7 @@ body.vmode-voice #toast-root { bottom: 168px; }
 .near-cta .nc-sub { font-size: 11.5px; font-weight: 800; color: #5b3a00; opacity: .92; }
 @keyframes nearPop { from { transform: translateX(-50%) translateY(8px) scale(.9); opacity: 0 } to { transform: translateX(-50%) translateY(0) scale(1); opacity: 1 } }
 .panel-slim { display: none; }
-@media (max-width: 980px) {
+@media (max-width: 1100px) {
   .nav-task { top: 8px; left: 8px; right: 8px; transform: none; max-width: none; justify-content: space-between; padding: 7px 12px; }
   .nav-task .nt-main { font-size: 12.5px; }
   .floor-badge, .progress-chips, .exit-hint, .assistant-bubble, .move-hint { display: none !important; }
@@ -669,14 +666,12 @@ body.vmode-voice #toast-root { bottom: 168px; }
   .near-cta .nc-sub { font-size: 10.5px; }
   body.vmode-voice .near-cta { bottom: 164px; }
   body.vmode-key .near-cta { bottom: 196px; }
-  #toast-root { bottom: 170px; }
-  body.vmode-key #toast-root { bottom: 118px; }
   .stage-toast { font-size: 16px; padding: 12px 18px; }
 }
 
 /* 황금 레퍼런스(독도 전시관) 모바일 비율 통일 — 좌하단 방향 패드 · 우하단 빠른 칩 · 하단 중앙 슬림 모드 토글 */
 .quick-chips { display: none; }
-@media (max-width: 980px) {
+@media (max-width: 1100px) {
   .kbd-pad { left: 8px !important; right: auto !important; bottom: 58px !important; }
   .vmode-bar { left: 50% !important; bottom: 10px !important; transform: translateX(-50%) !important; opacity: .94; }
   .vmode-bar .vm-btn { font-size: 10px; padding: 5px 8px; }
@@ -690,4 +685,25 @@ body.vmode-voice #toast-root { bottom: 168px; }
   .vcmd-dock { bottom: 98px !important; }
   body.vmode-voice .near-cta { bottom: 164px; }
   body.vmode-key .near-cta { bottom: 196px; }
+}
+
+/* ================= 20261221-zfix — 벽 z-fighting + 태블릿 가로 UI (토스트·말풍선·D-패드 겹침 0) ================= */
+/* 토스트·말풍선은 JS 가 재는 --hy-toast-bottom / --hy-bubble-bottom 만큼 항상 [👆 클릭하세요] 버튼 위로 올라간다 */
+body.play-mode #toast-root { bottom: var(--hy-toast-bottom, 22px); }
+body.hy-cta-on .assistant-bubble { bottom: var(--hy-bubble-bottom, 12px); }
+@media (max-width: 1100px) {
+  .play-panel.desktop { display: none; }
+}
+@media (orientation: landscape) and (max-height: 620px) {
+  /* 태블릿·폰 가로(짧은 높이): D-패드 36px 컴팩트 · 화면 아래 끝 안쪽에 100% 보이게 */
+  .kbd-pad { grid-template-columns: repeat(3, 36px) !important; grid-template-rows: repeat(3, 36px) !important; gap: 2px !important; padding: 5px !important; border-radius: 16px !important; bottom: 52px !important; }
+  .kbd-pad .kp-btn { font-size: 14px !important; border-radius: 11px !important; }
+  .kbd-pad .kp-mid { font-size: 9.5px !important; }
+  .vmode-bar { bottom: 8px !important; }
+  .vcmd-dock { bottom: 92px !important; }
+  .quick-chips { bottom: 52px !important; max-height: 170px; }
+  body.vmode-voice .near-cta { bottom: 148px; }
+  body.vmode-key .near-cta { bottom: 186px; }
+  .panel-slim { padding: 8px 12px; }
+  .play-panel { max-height: 48vh; }
 }

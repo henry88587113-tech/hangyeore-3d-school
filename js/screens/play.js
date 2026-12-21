@@ -1,19 +1,19 @@
 // 한겨레중학교 3D 반탈출 — 3D 플레이 화면 (교실·복도·진짜 계단 이동 + 문제 풀이 + 음성 명령 + 폴백 칩)
-import { createEngine, attachOrbit, THREE } from '../three/engine.js?v=20261220-tts1';
-import { createSchool, floorY, H_FLOOR, COR_H, ROOM_H } from '../three/school3d.js?v=20261220-tts1';
-import { createAvatar } from '../three/avatar.js?v=20261220-tts1';
-import { t, getLang, esc } from '../core/i18n.js?v=20261220-tts1';
-import { openModal, closeModal, isModalOpen, toast, fmtTime, shuffle, ICON_X } from '../core/ui.js?v=20261220-tts1';
-import { buildRoundPlan, QUESTIONS } from '../data/questions.js?v=20261220-tts1';
-import { SUBJECTS, subjectById, floorInfo, SUBJECT_IDS } from '../data/school.js?v=20261220-tts1';
-import * as sfx from '../core/sfx.js?v=20261220-tts1';
-import * as store from '../core/store.js?v=20261220-tts1';
-import { speechSupported, createRecognizer, parseCommand, parseCommandChain } from '../core/voice.js?v=20261220-tts1';
-import { createActionQueue } from '../core/action-queue.js?v=20261220-tts1';
-import { mountModeToggle, getControlMode } from '../core/control-mode.js?v=20261220-tts1';
-import { triggerInstall } from '../core/pwa.js?v=20261220-tts1';
-import { reportWebGLError, showWebGLFallback } from '../core/webgl-fallback.js?v=20261220-tts1';
-import { speak as speakNeural, stopSpeak as stopNeuralSpeak } from '../core/neural-tts.js?v=20261220-tts1';
+import { createEngine, attachOrbit, THREE } from '../three/engine.js?v=20261221-zfix1';
+import { createSchool, floorY, H_FLOOR, COR_H, ROOM_H } from '../three/school3d.js?v=20261221-zfix1';
+import { createAvatar } from '../three/avatar.js?v=20261221-zfix1';
+import { t, getLang, esc } from '../core/i18n.js?v=20261221-zfix1';
+import { openModal, closeModal, isModalOpen, toast, fmtTime, shuffle, ICON_X } from '../core/ui.js?v=20261221-zfix1';
+import { buildRoundPlan, QUESTIONS } from '../data/questions.js?v=20261221-zfix1';
+import { SUBJECTS, subjectById, floorInfo, SUBJECT_IDS } from '../data/school.js?v=20261221-zfix1';
+import * as sfx from '../core/sfx.js?v=20261221-zfix1';
+import * as store from '../core/store.js?v=20261221-zfix1';
+import { speechSupported, createRecognizer, parseCommand, parseCommandChain } from '../core/voice.js?v=20261221-zfix1';
+import { createActionQueue } from '../core/action-queue.js?v=20261221-zfix1';
+import { mountModeToggle, getControlMode } from '../core/control-mode.js?v=20261221-zfix1';
+import { triggerInstall } from '../core/pwa.js?v=20261221-zfix1';
+import { reportWebGLError, showWebGLFallback } from '../core/webgl-fallback.js?v=20261221-zfix1';
+import { speak as speakNeural, stopSpeak as stopNeuralSpeak } from '../core/neural-tts.js?v=20261221-zfix1';
 
 const VOICE_CHIPS = [
   ['voice.cmdStairs', '계단 올라가'], ['voice.cmdFloor2', '2층 가'], ['voice.cmdFloor3', '3층 가'],
@@ -223,16 +223,46 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
   // ---------- 모바일 심플 내비게이션: 하단 패널은 기본 접힘(1줄 슬림 바 + ▲ 펼치기) ----------
   let panelExpanded = false;
   function applyPanelUi() {
-    const small = window.innerWidth <= 980;
-    panel.classList.toggle('desktop', window.innerWidth >= 981);
+    // 태블릿 가로(1024·1100 이하)까지는 모바일 심플 내비(접힘 슬림 바)로 — 3D 학교가 화면 대부분을 차지
+    const small = window.innerWidth <= 1100;
+    panel.classList.toggle('desktop', window.innerWidth >= 1101);
     panel.classList.toggle('m-collapsed', small && !panelExpanded);
     panelSlim.classList.toggle('is-open', small && panelExpanded);
     panelSlim.setAttribute('aria-expanded', panelExpanded ? 'true' : 'false');
     panelSlimAct.textContent = panelExpanded ? t('ux.collapse') : t('ux.expand');
+    syncBottomUi();
   }
   panelSlim.addEventListener('click', () => { panelExpanded = !panelExpanded; applyPanelUi(); if (panelExpanded) panel.scrollTop = 0; sfx.sfxTap(); try { panelSlim.blur(); } catch (_) {} });
-  function onWinResize() { applyPanelUi(); updateNavTask(true); }
+  function onWinResize() { applyPanelUi(); updateNavTask(true); syncBottomUi(); }
   window.addEventListener('resize', onWinResize);
+
+  // ---------- 하단 UI 겹침 0: 노란 [👆 클릭하세요] 버튼이 보이면 토스트·말풍선을 그 위로 올린다 ----------
+  //  · 레이아웃이 모드(말로/자판)·가로/세로·패널 펼침에 따라 달라지므로 실제 rect 를 재서 CSS 변수로 넘긴다.
+  function syncBottomUi() {
+    if (cleanedUp) return;
+    const docEl = document.documentElement;
+    const vh = window.innerHeight || 0;
+    const sr = stage.getBoundingClientRect();
+    const ctaOn = !nearCta.hidden;
+    document.body.classList.toggle('hy-cta-on', ctaOn);
+    let toastBottom = Math.max(22, vh - sr.bottom + 12); // 하단 슬림 바·패널 위
+    let bubbleBottom = 12;
+    if (ctaOn) {
+      const cr = nearCta.getBoundingClientRect();
+      toastBottom = Math.max(toastBottom, vh - cr.top + 14);
+      bubbleBottom = Math.max(12, sr.bottom - cr.top + 14);
+    }
+    docEl.style.setProperty('--hy-bubble-bottom', `${Math.round(bubbleBottom)}px`);
+    // 말풍선이 실제로 보이면 토스트를 말풍선 위로 한 층 더 올린다 (데스크톱에서 토스트↔말풍선 겹침 0)
+    if (bubble && !bubble.classList.contains('hide')) {
+      const bcs = getComputedStyle(bubble);
+      if (bcs.display !== 'none' && bcs.visibility !== 'hidden') {
+        const br = bubble.getBoundingClientRect();
+        if (br.width > 1 && br.height > 1) toastBottom = Math.max(toastBottom, vh - br.top + 10);
+      }
+    }
+    docEl.style.setProperty('--hy-toast-bottom', `${Math.round(toastBottom)}px`);
+  }
   applyPanelUi();
 
   // ---------- 3D ----------
@@ -660,11 +690,13 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
         nearCta.classList.toggle('on', near);
         nearCta.dataset.kind = goal.kind;
         nearCta.dataset.sub = goal.sub;
+        syncBottomUi();
       }
     } else if (nearKey !== 'none') {
       nearKey = 'none';
       nearCta.hidden = true;
       nearCta.classList.remove('on');
+      syncBottomUi();
     }
     if (roomOutBtn) {
       const inRoom = !!insideRoom();
@@ -672,6 +704,7 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
       roomOutBtn.classList.toggle('on', inRoom);
     }
     guide.update(goal, avatar.root.position, state.floor);
+    syncBottomUi(); // [👆 클릭하세요] 등장 애니메이션·리사이즈·모드 전환 뒤에도 토스트/말풍선과 항상 14px 이상 띄움
   }
   function leaveRoomNow() {
     const room = insideRoom();
@@ -1338,7 +1371,7 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
   vcmdMic?.addEventListener('click', toggleVoice);
   const vmode = mountModeToggle(vmodeHost, {
     voiceLabel: `🎤 ${esc(t('vmode.voice'))}`, keyLabel: `⌨️ ${esc(t('vmode.key'))}`,
-    onChange: (m) => { if (m === 'key') { try { vcmdInput && vcmdInput.blur(); } catch (_) {} } },
+    onChange: (m) => { if (m === 'key') { try { vcmdInput && vcmdInput.blur(); } catch (_) {} } syncBottomUi(); },
   });
 
   // =========================================================================

@@ -1,12 +1,12 @@
 // 한겨레중학교 3D 반탈출 — 전용 관리자 (불빛 순서 가이드 · 학습 분석 · 반별 문제 업로드 · 반 관리 · 연구/허브)
-import { t, esc } from '../core/i18n.js?v=20261220-tts1';
-import { header, bindHeader, sourceButton, bindSource, footer, HUB_URL } from './common.js?v=20261220-tts1';
-import * as store from '../core/store.js?v=20261220-tts1';
-import { openModal, closeModal, toast, fmtDate, fmtDur, fmtTime, ICON_X } from '../core/ui.js?v=20261220-tts1';
-import { exportExcel, downloadTemplate, parseQuestionFile } from '../core/excel.js?v=20261220-tts1';
-import { QUESTIONS, auditBank, buildRoundPlan, bankCount, validateQuestion } from '../data/questions.js?v=20261220-tts1';
-import { SUBJECTS, SUBJECT_IDS, subjectById, subjectByKo, floorInfo, FLOORS } from '../data/school.js?v=20261220-tts1';
-import { RESEARCH } from '../data/sources.js?v=20261220-tts1';
+import { t, esc } from '../core/i18n.js?v=20261221-zfix1';
+import { header, bindHeader, sourceButton, bindSource, footer, HUB_URL } from './common.js?v=20261221-zfix1';
+import * as store from '../core/store.js?v=20261221-zfix1';
+import { openModal, closeModal, toast, fmtDate, fmtDur, fmtTime, ICON_X } from '../core/ui.js?v=20261221-zfix1';
+import { exportExcel, downloadTemplate, parseQuestionFile } from '../core/excel.js?v=20261221-zfix1';
+import { QUESTIONS, auditBank, buildRoundPlan, bankCount, validateQuestion } from '../data/questions.js?v=20261221-zfix1';
+import { SUBJECTS, SUBJECT_IDS, subjectById, subjectByKo, floorInfo, FLOORS } from '../data/school.js?v=20261221-zfix1';
+import { RESEARCH } from '../data/sources.js?v=20261221-zfix1';
 
 const TABS = ['dash', 'students', 'log', 'bank', 'rooms', 'hub'];
 const TAB_KEY = { dash: 'admin.tabDash', students: 'admin.tabStudents', log: 'admin.tabLog', bank: 'admin.tabBank', rooms: 'admin.tabRooms', hub: 'admin.tabHub' };

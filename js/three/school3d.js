@@ -1,7 +1,7 @@
 // 한겨레중학교 3D 반탈출 — 1~3층 연결된 실제 학교 건물 (교실 내부 · 복도 · 진짜 계단실 · EXIT 문)
 // · 모든 3D 요소 자체 제작 (외부 3D 모델 0개)
 // · 계단: 1층 → 2층 → 3층 실제 계단(디딤판·난간·반계단)을 걸어 올라감 (아바타 Y 실제 상승)
-import { THREE, canvasTex, labelSprite, roundRect } from './engine.js?v=20261220-tts1';
+import { THREE, canvasTex, labelSprite, roundRect } from './engine.js?v=20261221-zfix1';
 
 export const H_FLOOR = 4.2;
 export const COR_H = 3.3;
@@ -338,8 +338,8 @@ export function createSchool(scene, { rooms = [], roomHasCustom = () => false } 
     glassBand.castShadow = false;
     // 창틀 (세로 기둥 + 가로대)
     for (let mx = COR_X0 + 1.35; mx < COR_X1; mx += 2.7) pushM(inst.mullion, mx, y + 0.95 + (COR_H - 1.3) / 2, COR_Z1 - 0.02, 0.1, COR_H - 1.3, 0.12);
-    box(g, M.white, COR_X1 - COR_X0, 0.08, 0.14, (COR_X0 + COR_X1) / 2, y + 0.98, COR_Z1 - 0.02, { cast: false });
-    box(g, M.white, COR_X1 - COR_X0, 0.08, 0.14, (COR_X0 + COR_X1) / 2, y + COR_H - 0.38, COR_Z1 - 0.02, { cast: false });
+    box(g, M.white, COR_X1 - COR_X0, 0.08, 0.14, (COR_X0 + COR_X1) / 2, y + 0.99, COR_Z1 - 0.02, { cast: false });
+    box(g, M.white, COR_X1 - COR_X0, 0.08, 0.14, (COR_X0 + COR_X1) / 2, y + COR_H - 0.39, COR_Z1 - 0.02, { cast: false });
 
     // ---- 복도 왼쪽 끝 벽 (x = -14) + 층 표지판 ----
     box(g, M.cream, 0.18, COR_H, 4.0, COR_X0, y + COR_H / 2, 0, { cast: false });
@@ -359,21 +359,22 @@ export function createSchool(scene, { rooms = [], roomHasCustom = () => false } 
       // 교실 바닥
       const rf = plane(g, roomFloorMat, roomW, ROOM_D, cx, y + 0.008, COR_Z0 - ROOM_D / 2, { rx: -Math.PI / 2 });
       rf.receiveShadow = true;
-      // 교실 천장
-      plane(g, M.ceil, roomW, ROOM_D, cx, y + ROOM_H, COR_Z0 - ROOM_D / 2, { rx: Math.PI / 2 });
+      // 교실 천장 — 앞벽(z=-2.08) 안쪽에서 시작해 앞벽 띠와 같은 평면에 겹치지 않게
+      plane(g, M.ceil, roomW, ROOM_D - 0.08, cx, y + ROOM_H, COR_Z0 - 0.08 - (ROOM_D - 0.08) / 2, { rx: Math.PI / 2 });
 
       // 좌·우·뒤 벽 (2단: 초록 하단 + 크림 상단)
       // · 좌우 벽은 z축을 따라(깊이=ROOM_D) 서고, 뒤 벽은 x축을 따라(너비=roomW) 선다.
       const zMid = COR_Z0 - ROOM_D / 2;
-      const addSideWall = (mat, h, yy, xx) => box(g, mat, 0.14, h, ROOM_D, xx, yy, zMid, { cast: false });
+      // 좌우 벽은 뒤벽 안쪽 면(z=-8.33)에서 맞닿게 — 뒤벽과 모서리에서 부피가 겹치지 않게
+      const addSideWall = (mat, h, yy, xx) => box(g, mat, 0.14, h, ROOM_D - 0.07, xx, yy, zMid + 0.035, { cast: false });
       // 왼쪽 벽
       addSideWall(M.wainscot, 1.1, y + 0.55, x0);
       addSideWall(M.cream, ROOM_H - 1.1, y + 1.1 + (ROOM_H - 1.1) / 2, x0);
-      box(g, M.baseboard, 0.16, 0.12, ROOM_D, x0, y + 0.06, zMid, { cast: false });
+      box(g, M.baseboard, 0.16, 0.12, ROOM_D - 0.08, x0, y + 0.06, zMid + 0.04, { cast: false });
       // 오른쪽 벽
       addSideWall(M.wainscot, 1.1, y + 0.55, x1);
       addSideWall(M.cream, ROOM_H - 1.1, y + 1.1 + (ROOM_H - 1.1) / 2, x1);
-      box(g, M.baseboard, 0.16, 0.12, ROOM_D, x1, y + 0.06, zMid, { cast: false });
+      box(g, M.baseboard, 0.16, 0.12, ROOM_D - 0.08, x1, y + 0.06, zMid + 0.04, { cast: false });
       // 뒤 벽 (z = -8.4)
       const zBack = COR_Z0 - ROOM_D;
       box(g, M.wainscot, roomW, 1.1, 0.14, cx, y + 0.55, zBack, { cast: false });
@@ -383,30 +384,42 @@ export function createSchool(scene, { rooms = [], roomHasCustom = () => false } 
       // ---- 앞벽 (복도 쪽 z=-2.0): 앞문 + 뒷문 + 가운데 유리창 ----
       const wallT = 0.16, zW = COR_Z0;
       const dw = 1.04, dh = 2.12, bdw = 0.98;
+      // 가운데 유리창 bay 범위를 먼저 계산 — 벽 세그먼트가 창 구간을 채우지 않게(크림 벽 × 초록 wainscot × 유리 z-fighting 원천 차단)
+      const gx0 = doorX + dw / 2 + 0.08, gx1 = backDoorX - bdw / 2 - 0.08;
+      const hasWindow = gx1 - gx0 > 0.6;
+      // 벽 세그먼트는 문틀 기둥(폭 0.08) 바깥에서 시작 — 문틀과 부피·면이 겹치지 않게
       const segs = [
-        [x0, doorX - dw / 2], [doorX + dw / 2, backDoorX - bdw / 2], [backDoorX + bdw / 2, x1],
+        [x0, doorX - dw / 2 - 0.08], [backDoorX + bdw / 2 + 0.08, x1],
       ];
+      if (!hasWindow && gx1 - gx0 > 0.02) segs.push([gx0, gx1]);
       segs.forEach(([a, b]) => { if (b - a > 0.02) box(g, M.cream, b - a, ROOM_H, wallT, (a + b) / 2, y + ROOM_H / 2, zW, { cast: false }); });
-      // 문 위 상인방
-      box(g, M.cream, dw + 0.2, ROOM_H - dh, wallT, doorX, y + dh + (ROOM_H - dh) / 2, zW, { cast: false });
-      box(g, M.cream, bdw + 0.2, ROOM_H - dh, wallT, backDoorX, y + dh + (ROOM_H - dh) / 2, zW, { cast: false });
-      // 문틀
+      // 문틀 기둥 위(기둥 높이 dh + 가로틀 0.08 위) 띠 — 문틀·상인방과 겹치지 않게 그 위만 채움
+      const cheekH = ROOM_H - (dh + 0.08);
+      [[doorX - dw / 2 - 0.08, doorX - dw / 2], [doorX + dw / 2, gx0], [gx1, backDoorX - bdw / 2], [backDoorX + bdw / 2, backDoorX + bdw / 2 + 0.08]].forEach(([a, b]) => {
+        if (b - a > 0.02 && cheekH > 0.02) box(g, M.cream, b - a, cheekH, wallT, (a + b) / 2, y + dh + 0.08 + cheekH / 2, zW, { cast: false });
+      });
+      // 문 위 상인방 — 개구부와 정확히 같은 너비(양옆 벽 세그먼트와 겹치지 않게)
+      box(g, M.cream, dw, ROOM_H - dh, wallT, doorX, y + dh + (ROOM_H - dh) / 2, zW, { cast: false });
+      box(g, M.cream, bdw, ROOM_H - dh, wallT, backDoorX, y + dh + (ROOM_H - dh) / 2, zW, { cast: false });
+      // 앞벽 위 복도 천장까지 메우는 띠 (교실 천장 3.05 ↔ 복도 천장 3.3 사이 25cm 빈틈 막기)
+      box(g, M.cream, roomW, COR_H - ROOM_H, wallT, cx, y + ROOM_H + (COR_H - ROOM_H) / 2, zW, { cast: false });
+      // 문틀 (벽면보다 앞뒤로 3cm 돌출 — 벽면과 같은 z 평면 금지, 세로/가로 기둥은 맞닿게)
       [doorX, backDoorX].forEach((dx, di) => {
         const ww = di === 0 ? dw : bdw;
-        box(g, M.doorFrame, 0.08, dh + 0.06, wallT + 0.06, dx - ww / 2 - 0.04, y + dh / 2, zW);
-        box(g, M.doorFrame, 0.08, dh + 0.06, wallT + 0.06, dx + ww / 2 + 0.04, y + dh / 2, zW);
+        box(g, M.doorFrame, 0.08, dh, wallT + 0.06, dx - ww / 2 - 0.04, y + dh / 2, zW);
+        box(g, M.doorFrame, 0.08, dh, wallT + 0.06, dx + ww / 2 + 0.04, y + dh / 2, zW);
         box(g, M.doorFrame, ww + 0.16, 0.08, wallT + 0.06, dx, y + dh + 0.04, zW);
       });
-      // 가운데 복도 유리창 (교실 들여다보기)
-      const gx0 = doorX + dw / 2 + 0.08, gx1 = backDoorX - bdw / 2 - 0.08;
-      if (gx1 - gx0 > 0.6) {
+      // 가운데 복도 유리창 (교실 들여다보기) — 하단 wainscot + 상단 cream + 흰 창틀 + 유리(5mm 앞)
+      if (hasWindow) {
         const gw = gx1 - gx0, gy0 = 1.0, gy1 = 2.4;
         box(g, M.wainscot, gw, gy0, wallT, (gx0 + gx1) / 2, y + gy0 / 2, zW, { cast: false });
         box(g, M.cream, gw, ROOM_H - gy1, wallT, (gx0 + gx1) / 2, y + gy1 + (ROOM_H - gy1) / 2, zW, { cast: false });
-        box(g, M.white, gw, 0.07, wallT + 0.04, (gx0 + gx1) / 2, y + gy0, zW, { cast: false });
-        box(g, M.white, gw, 0.07, wallT + 0.04, (gx0 + gx1) / 2, y + gy1, zW, { cast: false });
+        // 가로 창틀(wallT+0.08)이 세로 창틀(wallT+0.04)보다 2cm 더 앞으로 — 서로 같은 z 면에 겹치지 않게
+        box(g, M.white, gw, 0.07, wallT + 0.08, (gx0 + gx1) / 2, y + gy0, zW, { cast: false });
+        box(g, M.white, gw, 0.07, wallT + 0.08, (gx0 + gx1) / 2, y + gy1, zW, { cast: false });
         box(g, M.white, 0.06, gy1 - gy0, wallT + 0.04, (gx0 + gx1) / 2, y + (gy0 + gy1) / 2, zW, { cast: false });
-        plane(g, darkGlass, gw, gy1 - gy0, (gx0 + gx1) / 2, y + (gy0 + gy1) / 2, zW, { ry: 0 }).castShadow = false;
+        plane(g, darkGlass, gw, gy1 - gy0, (gx0 + gx1) / 2, y + (gy0 + gy1) / 2, zW + 0.005, { ry: 0 }).castShadow = false;
       }
       // 뒷문 (닫힌 문짝, 장식)
       box(g, M.doorWood, bdw, dh, 0.06, backDoorX, y + dh / 2, zW + 0.02);
@@ -462,10 +475,10 @@ export function createSchool(scene, { rooms = [], roomHasCustom = () => false } 
       box(g, M.wood, bbW + 0.12, 0.06, 0.16, cx, y + 0.95, zBack + 0.16);
       [[-0.25, '#fff'], [-0.12, '#ffe066'], [0.02, '#ffb3c7']].forEach(([dx, c], i) => box(g, new THREE.MeshStandardMaterial({ color: c, roughness: 0.9 }), 0.1, 0.035, 0.035, cx + dx, y + 0.995, zBack + 0.19, { cast: false }));
       box(g, M.dark, 0.24, 0.07, 0.1, cx + 0.35, y + 1.0, zBack + 0.19, { cast: false }); // 칠판 지우개
-      // 분필통/게시판 (뒤쪽 게시판: 오른쪽 벽면 앞쪽)
-      const notice = plane(g, new THREE.MeshBasicMaterial({ map: posters[(Number(L.grade) + (parseInt(String(L.code).slice(-1), 10) || 1)) % posters.length] }), 1.35, 1.0, x1 - 0.08, y + 1.78, -3.0, { ry: -Math.PI / 2 });
+      // 게시판 (오른쪽 벽면 안쪽에 붙임) — 판 재질 앞면(x1-0.12)보다 1.5cm 앞에 포스터 평면
+      const notice = plane(g, new THREE.MeshBasicMaterial({ map: posters[(Number(L.grade) + (parseInt(String(L.code).slice(-1), 10) || 1)) % posters.length] }), 1.35, 1.0, x1 - 0.135, y + 1.78, -3.0, { ry: -Math.PI / 2 });
       notice.castShadow = false;
-      box(g, M.board, 0.05, 1.12, 1.47, x1 - 0.11, y + 1.78, -3.0, { cast: false });
+      box(g, M.board, 0.05, 1.12, 1.47, x1 - 0.095, y + 1.78, -3.0, { cast: false });
 
       // ---- 뒤쪽 사물함 (칠판 양옆) ----
       const lockerW = Math.min(1.15, (roomW - bbW) / 2 - 0.25);
@@ -514,15 +527,15 @@ export function createSchool(scene, { rooms = [], roomHasCustom = () => false } 
       // ---- 왼쪽 벽 큰 창문 (운동장·나무 뷰) ----
       const outRoomMat = new THREE.MeshBasicMaterial({ map: texOutdoorRoom });
       [ -3.75, -6.15 ].forEach((wz) => {
-        const winPlane = plane(g, outRoomMat, 2.05, 1.5, x0 + 0.075, y + 1.78, wz, { ry: Math.PI / 2 });
+        const winPlane = plane(g, outRoomMat, 2.05, 1.5, x0 + 0.085, y + 1.78, wz, { ry: Math.PI / 2 });
         winPlane.castShadow = false;
         // 창틀
         box(g, M.white, 0.06, 0.08, 2.15, x0 + 0.1, y + 1.78 + 0.75, wz, { cast: false });
         box(g, M.white, 0.06, 0.08, 2.15, x0 + 0.1, y + 1.78 - 0.75, wz, { cast: false });
-        box(g, M.white, 0.06, 1.58, 0.08, x0 + 0.1, y + 1.78, wz - 1.0, { cast: false });
-        box(g, M.white, 0.06, 1.58, 0.08, x0 + 0.1, y + 1.78, wz + 0.42, { cast: false });
-        box(g, M.white, 0.06, 1.58, 0.08, x0 + 0.1, y + 1.78, wz + 1.0, { cast: false });
-        box(g, M.white, 0.06, 1.58, 0.06, x0 + 0.1, y + 1.78, wz - 0.29, { cast: false });
+        box(g, M.white, 0.05, 1.58, 0.08, x0 + 0.095, y + 1.78, wz - 1.0, { cast: false });
+        box(g, M.white, 0.05, 1.58, 0.08, x0 + 0.095, y + 1.78, wz + 0.42, { cast: false });
+        box(g, M.white, 0.05, 1.58, 0.08, x0 + 0.095, y + 1.78, wz + 1.0, { cast: false });
+        box(g, M.white, 0.05, 1.58, 0.06, x0 + 0.095, y + 1.78, wz - 0.29, { cast: false });
         // 커튼
         box(g, M.curtain, 0.05, 1.6, 0.22, x0 + 0.14, y + 1.78, wz + 1.12, { cast: false });
         box(g, M.curtain, 0.05, 1.6, 0.22, x0 + 0.14, y + 1.78, wz - 1.12, { cast: false });
@@ -539,7 +552,7 @@ export function createSchool(scene, { rooms = [], roomHasCustom = () => false } 
         const blades = new THREE.Group();
         for (let i = 0; i < 4; i++) {
           const b = new THREE.Mesh(unitBox, M.woodLight);
-          b.scale.set(0.72, 0.02, 0.14); b.position.x = 0.38 * Math.cos(i * Math.PI / 2); b.position.z = 0.38 * Math.sin(i * Math.PI / 2); b.rotation.y = -i * Math.PI / 2;
+          b.scale.set(0.68, 0.02, 0.14); b.position.x = 0.42 * Math.cos(i * Math.PI / 2); b.position.z = 0.42 * Math.sin(i * Math.PI / 2); b.rotation.y = -i * Math.PI / 2;
           blades.add(b);
         }
         blades.position.y = -0.3; fan.add(blades); g.add(fan);
@@ -565,7 +578,7 @@ export function createSchool(scene, { rooms = [], roomHasCustom = () => false } 
         // 게시판
         const pm = new THREE.MeshBasicMaterial({ map: posters[posterIdx % posters.length] }); posterIdx++;
         const pw = Math.min(1.5, w - 0.45);
-        const pp = plane(g, pm, pw, pw * 0.75, (a + b) / 2, y + 1.95, COR_Z0 + 0.09);
+        const pp = plane(g, pm, pw, pw * 0.75, (a + b) / 2, y + 1.95, COR_Z0 + 0.105);
         pp.castShadow = false;
         box(g, M.board, pw + 0.1, pw * 0.75 + 0.1, 0.04, (a + b) / 2, y + 1.95, COR_Z0 + 0.07, { cast: false });
         // 복도 사물함
@@ -657,7 +670,7 @@ export function createSchool(scene, { rooms = [], roomHasCustom = () => false } 
     addPost(ax1, y + 2.1, -3.0); addPost(ax1, y + 2.1, -0.4);
 
     // 계단 입구 표지판 + 잠금 게이트
-    const sign = plane(g, new THREE.MeshBasicMaterial({ map: makeStairsSignTex(f) }), 1.9, 0.75, 13.02, y + 2.72, 0.95, { ry: Math.PI / 2 });
+    const sign = plane(g, new THREE.MeshBasicMaterial({ map: makeStairsSignTex(f) }), 1.9, 0.75, 12.98, y + 2.72, 0.95, { ry: -Math.PI / 2 });
     sign.castShadow = false;
     const gateBar = box(g, M.red, 0.09, 0.14, 3.5, 13.04, y + 1.05, 0.0, { cast: false });
     const spLocked = labelSprite('🔒 계단 잠김', { size: 26, bg: 'rgba(185,28,28,.94)', pad: 14 });
@@ -689,11 +702,12 @@ export function createSchool(scene, { rooms = [], roomHasCustom = () => false } 
     // 계단실 앞쪽(복도 창가 쪽) 벽: 층마다 창문 밴드
     [1, 2, 3].forEach((f) => {
       const y = floorY(f);
-      box(gy, M.cream, 6.0, 0.95, 0.18, 15.95, y + 0.475, COR_Z1, { cast: false });
-      box(gy, M.blue, 6.0, 0.1, 0.2, 15.95, y + 0.93, COR_Z1, { cast: false });
-      box(gy, M.cream, 6.0, 0.35, 0.18, 15.95, y + COR_H - 0.175, COR_Z1, { cast: false });
+      // 복도 창가 밴드(x -14..13)와 맞닿게 x 13.0..18.9 로 정확히 분리 (겹침 0)
+      box(gy, M.cream, 5.9, 0.95, 0.18, 15.95, y + 0.475, COR_Z1, { cast: false });
+      box(gy, M.blue, 5.9, 0.1, 0.2, 15.95, y + 0.93, COR_Z1, { cast: false });
+      box(gy, M.cream, 5.9, 0.35, 0.18, 15.95, y + COR_H - 0.175, COR_Z1, { cast: false });
       const om = new THREE.MeshBasicMaterial({ map: texOutdoor });
-      const p = plane(gy, om, 5.96, COR_H - 1.3, 15.95, y + 0.95 + (COR_H - 1.3) / 2, COR_Z1 + 0.11, { ry: Math.PI });
+      const p = plane(gy, om, 5.86, COR_H - 1.3, 15.95, y + 0.95 + (COR_H - 1.3) / 2, COR_Z1 + 0.11, { ry: Math.PI });
       p.castShadow = false;
       for (let mx = 13.4; mx <= 18.6; mx += 1.3) box(gy, M.white, 0.09, COR_H - 1.3, 0.12, mx, y + 0.95 + (COR_H - 1.3) / 2, COR_Z1 - 0.02, { cast: false });
     });
@@ -724,7 +738,7 @@ export function createSchool(scene, { rooms = [], roomHasCustom = () => false } 
     box(l2, darkGlass, 0.05, 0.72, 0.46, 0.02, 1.7, -0.46, { cast: false });
     box(l2, M.metal, 0.08, 0.3, 0.06, 0.1, 1.08, -0.8, { cast: false });
     // EXIT 사인
-    const sign = plane(g, new THREE.MeshBasicMaterial({ map: texExitSign }), 2.1, 0.72, x + 0.14, y + 2.98, 0, { ry: Math.PI / 2 });
+    const sign = plane(g, new THREE.MeshBasicMaterial({ map: texExitSign }), 2.1, 0.72, x + 0.155, y + 2.98, 0, { ry: Math.PI / 2 });
     sign.castShadow = false;
     box(g, M.dark, 0.06, 0.82, 2.2, x + 0.11, y + 2.98, 0, { cast: false });
     // 바닥 매트

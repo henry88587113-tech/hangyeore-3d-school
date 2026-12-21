@@ -1,19 +1,19 @@
 // 한겨레중학교 3D 반탈출 — 3D 플레이 화면 (교실·복도·진짜 계단 이동 + 문제 풀이 + 음성 명령 + 폴백 칩)
-import { createEngine, attachOrbit, THREE } from '../three/engine.js?v=20261221-ctrl1';
-import { createSchool, floorY, H_FLOOR, COR_H, ROOM_H } from '../three/school3d.js?v=20261221-ctrl1';
-import { createAvatar } from '../three/avatar.js?v=20261221-ctrl1';
-import { t, getLang, esc } from '../core/i18n.js?v=20261221-ctrl1';
-import { openModal, closeModal, isModalOpen, toast, fmtTime, shuffle, ICON_X, ICON_RESET } from '../core/ui.js?v=20261221-ctrl1';
-import { buildRoundPlan, QUESTIONS } from '../data/questions.js?v=20261221-ctrl1';
-import { SUBJECTS, subjectById, floorInfo, SUBJECT_IDS } from '../data/school.js?v=20261221-ctrl1';
-import * as sfx from '../core/sfx.js?v=20261221-ctrl1';
-import * as store from '../core/store.js?v=20261221-ctrl1';
-import { speechSupported, createRecognizer, parseCommand, parseCommandChain } from '../core/voice.js?v=20261221-ctrl1';
-import { createActionQueue } from '../core/action-queue.js?v=20261221-ctrl1';
-import { mountModeToggle, getControlMode } from '../core/control-mode.js?v=20261221-ctrl1';
-import { triggerInstall } from '../core/pwa.js?v=20261221-ctrl1';
-import { reportWebGLError, showWebGLFallback } from '../core/webgl-fallback.js?v=20261221-ctrl1';
-import { speak as speakNeural, stopSpeak as stopNeuralSpeak } from '../core/neural-tts.js?v=20261221-ctrl1';
+import { createEngine, attachOrbit, THREE, canvasTex } from '../three/engine.js?v=20261221-nav1';
+import { createSchool, floorY, H_FLOOR, COR_H, ROOM_H } from '../three/school3d.js?v=20261221-nav1';
+import { createAvatar } from '../three/avatar.js?v=20261221-nav1';
+import { t, getLang, esc } from '../core/i18n.js?v=20261221-nav1';
+import { openModal, closeModal, isModalOpen, toast, fmtTime, shuffle, ICON_X, ICON_RESET } from '../core/ui.js?v=20261221-nav1';
+import { buildRoundPlan, QUESTIONS } from '../data/questions.js?v=20261221-nav1';
+import { SUBJECTS, subjectById, floorInfo, SUBJECT_IDS } from '../data/school.js?v=20261221-nav1';
+import * as sfx from '../core/sfx.js?v=20261221-nav1';
+import * as store from '../core/store.js?v=20261221-nav1';
+import { speechSupported, createRecognizer, parseCommand, parseCommandChain } from '../core/voice.js?v=20261221-nav1';
+import { createActionQueue } from '../core/action-queue.js?v=20261221-nav1';
+import { mountModeToggle, getControlMode } from '../core/control-mode.js?v=20261221-nav1';
+import { triggerInstall } from '../core/pwa.js?v=20261221-nav1';
+import { reportWebGLError, showWebGLFallback } from '../core/webgl-fallback.js?v=20261221-nav1';
+import { speak as speakNeural, stopSpeak as stopNeuralSpeak } from '../core/neural-tts.js?v=20261221-nav1';
 
 const VOICE_CHIPS = [
   ['voice.cmdStairs', '계단 올라가'], ['voice.cmdFloor2', '2층 가'], ['voice.cmdFloor3', '3층 가'],
@@ -162,7 +162,12 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
     </div>
     <div class="play-stage">
       <div class="play-canvas-wrap" id="pg-canvas"></div>
-      <div class="nav-task" id="pg-nav" role="status" aria-live="polite"><span class="nt-main" id="pg-nav-text"></span><span class="nt-meta" id="pg-nav-meta"></span></div>
+      <div class="nav-task" id="pg-nav" role="status" aria-live="polite">
+        <span class="nt-badge" id="pg-nav-badge">${esc(t('nav.badge'))}</span>
+        <span class="nt-main" id="pg-nav-text"></span>
+        <span class="nt-meta" id="pg-nav-meta"></span>
+        <button type="button" class="nt-go" id="pg-nav-go">${esc(t('nav.go'))}</button>
+      </div>
       <div class="floor-badge" id="pg-floor-badge">🏫 1층</div>
       <div class="progress-chips" id="pg-chips"></div>
       <div class="exit-hint" id="pg-exit-hint">🔒 EXIT</div>
@@ -217,6 +222,8 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
   const navEl = root.querySelector('#pg-nav');
   const navTextEl = root.querySelector('#pg-nav-text');
   const navMetaEl = root.querySelector('#pg-nav-meta');
+  const navGoEl = root.querySelector('#pg-nav-go');
+  const navBadgeEl = root.querySelector('#pg-nav-badge');
   const nearCta = root.querySelector('#pg-nearcta');
   const nearCtaSub = root.querySelector('#pg-nearcta-sub');
   const quickEl = root.querySelector('#pg-quick');
@@ -297,24 +304,46 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
   const avatar = createAvatar({});
   engine.scene.add(avatar.root);
 
-  // ---------- 목표 방향 안내 (바닥의 빛나는 링 + 화살표) — 가야 할 곳을 3D 로도 보여 줌 ----------
+  // ---------- 목표 방향 안내 (바닥의 실시간 화살표 + 황금 링 · 빛기둥 · 바운스 핀) — 20261221-nav1 ----------
   const guide = (() => {
     const group = new THREE.Group();
     const ringMat = new THREE.MeshBasicMaterial({ color: '#fbbf24', transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false, depthTest: false });
-    const ring = new THREE.Mesh(new THREE.RingGeometry(0.46, 0.66, 40), ringMat);
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.46, 0.70, 48), ringMat);
     ring.rotation.x = -Math.PI / 2; ring.renderOrder = 30; group.add(ring);
+    const innerMat = new THREE.MeshBasicMaterial({ color: '#fbbf24', transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthWrite: false, depthTest: false });
+    const inner = new THREE.Mesh(new THREE.CircleGeometry(0.46, 36), innerMat);
+    inner.rotation.x = -Math.PI / 2; inner.position.y = 0.002; inner.renderOrder = 29; group.add(inner);
+    const beamMat = new THREE.MeshBasicMaterial({ color: '#ffe082', transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending });
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.32, 2.6, 20, 1, true), beamMat);
+    beam.renderOrder = 28; group.add(beam);
+    const pinTex = canvasTex(128, 128, (ctx, w, h) => {
+      ctx.clearRect(0, 0, w, h);
+      const cx = w / 2;
+      ctx.fillStyle = '#fbbf24'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 8;
+      ctx.beginPath(); ctx.arc(cx, 48, 33, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx - 25, 71); ctx.lineTo(cx, 114); ctx.lineTo(cx + 25, 71); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#3d2500'; ctx.font = '900 44px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('↓', cx, 50);
+    });
+    const pinMat = new THREE.SpriteMaterial({ map: pinTex, transparent: true, depthWrite: false, depthTest: false });
+    const pin = new THREE.Sprite(pinMat);
+    pin.scale.set(0.62, 0.62, 1); pin.renderOrder = 33; group.add(pin);
     const shape = new THREE.Shape();
     shape.moveTo(0, 0.72); shape.lineTo(-0.42, 0.18); shape.lineTo(-0.15, 0.18); shape.lineTo(-0.15, -0.5); shape.lineTo(0.15, -0.5); shape.lineTo(0.15, 0.18); shape.lineTo(0.42, 0.18); shape.closePath();
+    const shapeGeo = new THREE.ShapeGeometry(shape);
+    const arrowGlowMat = new THREE.MeshBasicMaterial({ color: '#8ef3ff', transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthWrite: false, depthTest: false });
+    const arrowGlow = new THREE.Mesh(shapeGeo, arrowGlowMat);
+    arrowGlow.rotation.x = Math.PI / 2; arrowGlow.scale.set(1.35, 1.35, 1); arrowGlow.renderOrder = 31;
     const arrowMat = new THREE.MeshBasicMaterial({ color: '#22d3ee', transparent: true, opacity: 0.92, side: THREE.DoubleSide, depthWrite: false, depthTest: false });
-    const arrow = new THREE.Mesh(new THREE.ShapeGeometry(shape), arrowMat);
-    arrow.rotation.x = Math.PI / 2; arrow.renderOrder = 31;
-    const arrowPivot = new THREE.Group(); arrowPivot.add(arrow); group.add(arrowPivot);
+    const arrow = new THREE.Mesh(shapeGeo, arrowMat);
+    arrow.rotation.x = Math.PI / 2; arrow.position.y = 0.01; arrow.renderOrder = 32;
+    const arrowPivot = new THREE.Group(); arrowPivot.add(arrowGlow, arrow); group.add(arrowPivot);
     group.visible = false;
     engine.scene.add(group);
     let goal = null;
     return {
       setGoal(g) { goal = g; if (!g) group.visible = false; },
-      update(g, pos, floor) {
+      update(g, pos, floor, arrived = false) {
         goal = g;
         if (!g) { group.visible = false; return; }
         group.visible = true;
@@ -322,19 +351,37 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
         const dx = g.x - pos.x, dz = g.z - pos.z;
         const d = Math.hypot(dx, dz) || 1;
         const now = performance.now();
+        // 목표 비콘: 황금 링(도착 시 초록) + 빛기둥 + 바운스 핀
+        const baseColor = arrived ? '#34d399' : '#fbbf24';
+        ringMat.color.set(baseColor); innerMat.color.set(baseColor);
+        beamMat.color.set(arrived ? '#6ee7b7' : '#ffe082');
+        pinMat.color.set(arrived ? '#b6ffd9' : '#ffffff');
         ring.visible = true;
         ring.position.set(g.x, y + 0.05, g.z);
         ring.scale.setScalar(1 + Math.sin(now * 0.004) * 0.12);
-        ringMat.opacity = 0.62 + Math.sin(now * 0.004) * 0.25;
-        const showArrow = d > 1.6;
+        ringMat.opacity = 0.68 + Math.sin(now * 0.004) * 0.22;
+        inner.position.set(g.x, y + 0.047, g.z);
+        innerMat.opacity = 0.16 + Math.sin(now * 0.004) * 0.06;
+        beam.position.set(g.x, y + 1.32, g.z);
+        beamMat.opacity = 0.11 + Math.sin(now * 0.0022) * 0.045;
+        pin.position.set(g.x, y + 2.08 + Math.abs(Math.sin(now * 0.0026)) * 0.32, g.z);
+        pinMat.rotation = Math.sin(now * 0.0017) * 0.06;
+        // 바닥 화살표: 플레이어 → 목표 방향 (도착하면 숨김)
+        const showArrow = !arrived && d > 0.9;
         arrowPivot.visible = showArrow;
         if (showArrow) {
-          arrowPivot.position.set(pos.x + (dx / d) * 1.15, y + 0.06, pos.z + (dz / d) * 1.15);
+          const off = 1.0 + Math.sin(now * 0.004) * 0.12;
+          arrowPivot.position.set(pos.x + (dx / d) * off, y + 0.06, pos.z + (dz / d) * off);
           arrowPivot.rotation.y = Math.atan2(dx, dz);
-          arrowMat.opacity = 0.7 + Math.sin(now * 0.005) * 0.22;
+          arrowMat.opacity = 0.78 + Math.sin(now * 0.005) * 0.18;
+          arrowGlowMat.opacity = 0.22 + Math.sin(now * 0.005) * 0.1;
+          const gs = 1.35 + Math.sin(now * 0.004) * 0.08;
+          arrowGlow.scale.set(gs, gs, 1);
         }
       },
       get goal() { return goal; },
+      get arrowVisible() { return arrowPivot.visible; },
+      get visible() { return group.visible; },
     };
   })();
   const orbit = attachOrbit(engine.camera, engine.renderer.domElement, {
@@ -738,10 +785,13 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
     if (obj.kind === 'quiz' || obj.kind === 'enter') {
       const code = obj.code;
       const L = school.layout[code];
-      const p = nodes.get(`door_${code}`) || new THREE.Vector3(L.doorX, floorY(fl), -1.12);
+      const roomGoal = obj.kind === 'enter';
+      const p = roomGoal
+        ? (nodes.get(`room_${code}`) || new THREE.Vector3(L.cx, floorY(fl), -3.25))
+        : (nodes.get(`door_${code}`) || new THREE.Vector3(L.doorX, floorY(fl), -1.12));
       return {
-        kind: obj.kind, x: p.x, z: p.z, near: 2.05,
-        label: t('ux.goClass', { name: code }),
+        kind: obj.kind, x: p.x, z: p.z, near: roomGoal ? 1.7 : 2.05,
+        label: roomGoal ? t('ux.goRoom', { name: code }) : t('ux.goClass', { name: code }),
         sub: obj.kind === 'quiz' ? t('ux.subQuiz', { name: code }) : t('ux.subEnter', { name: code }),
         act: () => (obj.kind === 'quiz' ? openQuiz(code) : enterClass(code)),
       };
@@ -759,6 +809,26 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
   }
   let lastNavKey = '';
   let nearKey = '';
+  let lastNavText = '';
+  let navGoalCur = null;
+  let navArrivedCur = false;
+  // 🧭 시선(카메라) 기준 8방향 — 앞쪽 ↑ / 오른쪽 앞 ↗ / 오른쪽 → … (20261221-nav1)
+  const _navFwd = new THREE.Vector3();
+  function navDirText(dx, dz) {
+    engine.camera.getWorldDirection(_navFwd);
+    let fx = _navFwd.x, fz = _navFwd.z;
+    const l = Math.hypot(fx, fz) || 1; fx /= l; fz /= l;
+    const rx = -fz, rz = fx; // 카메라 기준 오른쪽
+    const ang = Math.atan2(dx * rx + dz * rz, dx * fx + dz * fz);
+    let idx = Math.round(ang / (Math.PI / 4));
+    if (idx < 0) idx += 8;
+    idx %= 8;
+    const key = 'nav.d' + idx;
+    return t(key);
+  }
+  function navArriveRadius(kind) {
+    return kind === 'stairs' ? 1.6 : kind === 'exit' ? 1.5 : 1.15;
+  }
   function updateNavTask(force = false) {
     if (cleanedUp) return;
     const obj = currentObjective();
@@ -766,22 +836,33 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
     const key = [obj.kind, obj.code || '', obj.floor || '', state.floor, state.done.size, state.open.size, getLang(), goal ? 1 : 0].join('|');
     if (force || key !== lastNavKey) {
       lastNavKey = key;
+      lastNavText = '';
       navMetaEl.textContent = t('ux.floorProg', { n: state.floor, d: state.done.size, t: roomsAll.length });
-      if (goal) {
-        navTextEl.textContent = t('ux.nav', { goal: goal.label });
-        navEl.classList.remove('is-done');
-      } else {
+      if (!goal) {
         navTextEl.textContent = t('ux.goDone');
         navEl.classList.add('is-done');
+        navEl.classList.remove('arrived');
       }
       panelSlimText.textContent = `📍 ${obj.title || obj.label || ''}`;
       if (goal) nearCtaSub.textContent = goal.sub;
       guide.setGoal(goal);
+      if (navGoEl) navGoEl.hidden = !goal;
     }
     if (goal) {
       const ap = avatar.root.position;
-      const d = Math.hypot(goal.x - ap.x, goal.z - ap.z);
+      const dx = goal.x - ap.x, dz = goal.z - ap.z;
+      const d = Math.hypot(dx, dz);
       const near = d <= goal.near;
+      const arrived = d <= navArriveRadius(goal.kind);
+      const navTxt = arrived
+        ? t('nav.arrived', { name: goal.label })
+        : t('nav.to', { name: goal.label, dist: d.toFixed(1), dir: navDirText(dx, dz) });
+      if (navTxt !== lastNavText) { lastNavText = navTxt; navTextEl.textContent = navTxt; }
+      navEl.classList.remove('is-done');
+      navEl.classList.toggle('arrived', arrived);
+      if (arrived && !navArrivedCur && !quizOpen) { try { sfx.sfxCorrect(); } catch (_) {} }
+      navGoalCur = goal; navArrivedCur = arrived;
+      if (navEl.dataset.dist !== d.toFixed(1)) navEl.dataset.dist = d.toFixed(1);
       const nk = goal.kind + (near ? '1' : '0') + '|' + goal.sub;
       if (nk !== nearKey) {
         nearKey = nk;
@@ -791,20 +872,43 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
         nearCta.dataset.sub = goal.sub;
         syncBottomUi();
       }
-    } else if (nearKey !== 'none') {
-      nearKey = 'none';
-      nearCta.hidden = true;
-      nearCta.classList.remove('on');
-      syncBottomUi();
+    } else {
+      navGoalCur = null; navArrivedCur = false;
+      if (navGoEl) navGoEl.hidden = true;
+      if (nearKey !== 'none') {
+        nearKey = 'none';
+        nearCta.hidden = true;
+        nearCta.classList.remove('on');
+        syncBottomUi();
+      }
     }
     if (roomOutBtn) {
       const inRoom = !!insideRoom();
       roomOutBtn.hidden = !inRoom;
       roomOutBtn.classList.toggle('on', inRoom);
     }
-    guide.update(goal, avatar.root.position, state.floor);
+    guide.update(goal, avatar.root.position, state.floor, navArrivedCur);
     syncBottomUi(); // [👆 클릭하세요] 등장 애니메이션·리사이즈·모드 전환 뒤에도 토스트/말풍선과 항상 14px 이상 띄움
   }
+  // [🧭 바로 안내] — 현재 목표까지 자동으로 걸어가요 (20261221-nav1)
+  function guideToGoal() {
+    if (cleanedUp) return;
+    const obj = currentObjective();
+    const goal = goalForObjective(obj);
+    if (!goal) return;
+    try { navGoEl && navGoEl.blur(); } catch (_) {}
+    sfx.sfxTap();
+    queue.cancel();
+    camModeOverride = null;
+    if (obj.kind === 'quiz') {
+      const ok = goTo(`door_${obj.code}`, { speed: 3.0 });
+      if (ok === null) toast(t('voice.noPath'));
+    } else if (obj.kind === 'enter') enterClass(obj.code);
+    else if (obj.kind === 'stairs') goUp();
+    else if (obj.kind === 'exit') doExit();
+    else if (obj.kind === 'done') leave();
+  }
+  navGoEl?.addEventListener('click', guideToGoal);
   function leaveRoomNow() {
     const room = insideRoom();
     if (!room || cleanedUp) return;
@@ -1686,6 +1790,7 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
     avatar.update(dt, t, realDt);
     school.update(dt, t);
     updateCamera(dt, realDt);
+    guide.update(navGoalCur, avatar.root.position, state.floor, navArrivedCur);
     navAcc += dt;
     if (navAcc > 0.1) { navAcc = 0; updateNavTask(); }
     const y = avatar.root.position.y;
@@ -1728,11 +1833,12 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
     state, school, avatar, engine, orbit, plans, roomsAll, queue, vmode, seats: school.seats, move, guide,
     get nextClass() { return nextClass(); }, get curNode() { return curNode; }, get quizOpen() { return quizOpen; },
     get navText() { return navTextEl ? navTextEl.textContent : ''; },
+    get navInfo() { return { text: navTextEl ? navTextEl.textContent : '', arrived: navEl.classList.contains('arrived'), dist: navEl.dataset.dist || '', disabled: navGoEl ? navGoEl.disabled : null, hidden: navGoEl ? navGoEl.hidden : null }; },
     get nearCta() { return { hidden: nearCta.hidden, kind: nearCta.dataset.kind || '', sub: nearCtaSub.textContent }; },
     get panelCollapsed() { return panel.classList.contains('m-collapsed'); },
     get camMode() { return curCamMode; },
     get look() { return { yaw: look.yaw, pitch: look.pitch, homing: lookHoming, baseTheta: curBaseTheta, phi: orbit.state.phi, dragging: orbit.isDragging(), rotHold: rotHold ? rotHold.dir : 0 }; },
-    actions: { openQuiz, enterClass, goUp, doExit, handleCommand, goTo, leave, findPath, syncSchool, kbdStep, standNow, updateNavTask, clearNode: () => { curNode = null; }, parseChain: (text) => parseCommandChain(text, roomsAll), resetLook, setLook: (y, p) => { look.yaw = y || 0; look.pitch = clamp(p || 0, -LOOK_PITCH_MAX, LOOK_PITCH_MAX); lookHoming = false; } },
+    actions: { openQuiz, enterClass, goUp, doExit, handleCommand, goTo, leave, findPath, syncSchool, kbdStep, standNow, updateNavTask, guideToGoal, clearNode: () => { curNode = null; }, parseChain: (text) => parseCommandChain(text, roomsAll), resetLook, setLook: (y, p) => { look.yaw = y || 0; look.pitch = clamp(p || 0, -LOOK_PITCH_MAX, LOOK_PITCH_MAX); lookHoming = false; } },
   };
 
   function cleanup() {

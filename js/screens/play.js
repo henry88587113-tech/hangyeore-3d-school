@@ -1,19 +1,19 @@
 // 한겨레중학교 3D 반탈출 — 3D 플레이 화면 (교실·복도·진짜 계단 이동 + 문제 풀이 + 음성 명령 + 폴백 칩)
-import { createEngine, attachOrbit, THREE } from '../three/engine.js?v=20261221-rot360';
-import { createSchool, floorY, H_FLOOR, COR_H, ROOM_H } from '../three/school3d.js?v=20261221-rot360';
-import { createAvatar } from '../three/avatar.js?v=20261221-rot360';
-import { t, getLang, esc } from '../core/i18n.js?v=20261221-rot360';
-import { openModal, closeModal, isModalOpen, toast, fmtTime, shuffle, ICON_X, ICON_RESET } from '../core/ui.js?v=20261221-rot360';
-import { buildRoundPlan, QUESTIONS } from '../data/questions.js?v=20261221-rot360';
-import { SUBJECTS, subjectById, floorInfo, SUBJECT_IDS } from '../data/school.js?v=20261221-rot360';
-import * as sfx from '../core/sfx.js?v=20261221-rot360';
-import * as store from '../core/store.js?v=20261221-rot360';
-import { speechSupported, createRecognizer, parseCommand, parseCommandChain } from '../core/voice.js?v=20261221-rot360';
-import { createActionQueue } from '../core/action-queue.js?v=20261221-rot360';
-import { mountModeToggle, getControlMode } from '../core/control-mode.js?v=20261221-rot360';
-import { triggerInstall } from '../core/pwa.js?v=20261221-rot360';
-import { reportWebGLError, showWebGLFallback } from '../core/webgl-fallback.js?v=20261221-rot360';
-import { speak as speakNeural, stopSpeak as stopNeuralSpeak } from '../core/neural-tts.js?v=20261221-rot360';
+import { createEngine, attachOrbit, THREE } from '../three/engine.js?v=20261221-ctrl1';
+import { createSchool, floorY, H_FLOOR, COR_H, ROOM_H } from '../three/school3d.js?v=20261221-ctrl1';
+import { createAvatar } from '../three/avatar.js?v=20261221-ctrl1';
+import { t, getLang, esc } from '../core/i18n.js?v=20261221-ctrl1';
+import { openModal, closeModal, isModalOpen, toast, fmtTime, shuffle, ICON_X, ICON_RESET } from '../core/ui.js?v=20261221-ctrl1';
+import { buildRoundPlan, QUESTIONS } from '../data/questions.js?v=20261221-ctrl1';
+import { SUBJECTS, subjectById, floorInfo, SUBJECT_IDS } from '../data/school.js?v=20261221-ctrl1';
+import * as sfx from '../core/sfx.js?v=20261221-ctrl1';
+import * as store from '../core/store.js?v=20261221-ctrl1';
+import { speechSupported, createRecognizer, parseCommand, parseCommandChain } from '../core/voice.js?v=20261221-ctrl1';
+import { createActionQueue } from '../core/action-queue.js?v=20261221-ctrl1';
+import { mountModeToggle, getControlMode } from '../core/control-mode.js?v=20261221-ctrl1';
+import { triggerInstall } from '../core/pwa.js?v=20261221-ctrl1';
+import { reportWebGLError, showWebGLFallback } from '../core/webgl-fallback.js?v=20261221-ctrl1';
+import { speak as speakNeural, stopSpeak as stopNeuralSpeak } from '../core/neural-tts.js?v=20261221-ctrl1';
 
 const VOICE_CHIPS = [
   ['voice.cmdStairs', '계단 올라가'], ['voice.cmdFloor2', '2층 가'], ['voice.cmdFloor3', '3층 가'],
@@ -184,8 +184,8 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
       </div>
       <div class="move-hint" id="pg-movehint"></div>
       <div class="assistant-bubble hide" id="pg-bubble"></div>
-      <button type="button" class="near-cta" id="pg-nearcta" hidden><span class="nc-main">👆 클릭하세요</span><span class="nc-sub" id="pg-nearcta-sub"></span></button>
-      <div class="quick-chips" id="pg-quick" aria-label="빠른 이동"></div>
+      <button type="button" class="near-cta" id="pg-nearcta" hidden><span class="nc-main">${esc(t('ux.clickHere'))}</span><span class="nc-sub" id="pg-nearcta-sub"></span></button>
+      <div class="quick-chips" id="pg-quick" aria-label="${esc(t('ux.quickMove'))}"></div>
       <div class="cam-ctl" id="pg-camctl" role="group" aria-label="${esc(t('cam.group'))}">
         <button type="button" class="cam-btn" data-cam="left" aria-label="${esc(t('cam.left'))}" title="${esc(t('cam.left'))}">◀</button>
         <button type="button" class="cam-btn cam-reset" data-cam="reset" aria-label="${esc(t('cam.reset'))}" title="${esc(t('cam.reset'))}">${ICON_RESET}</button>

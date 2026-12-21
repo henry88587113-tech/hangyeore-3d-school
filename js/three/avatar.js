@@ -1,5 +1,5 @@
 // 한겨레중학교 3D 반탈출 — 3D 학생 아바타 (교복 · 걷기/계단 오르기/앉기/일어서기/손 흔들기)
-import { THREE } from './engine.js?v=20261221-rot360';
+import { THREE } from './engine.js?v=20261221-ctrl1';
 
 const SKIN = '#f5cba7';
 const HAIR = '#2b1d16';

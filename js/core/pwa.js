@@ -1,6 +1,6 @@
 // 한겨레중학교 3D 반탈출 — PWA 앱 설치 (📲 앱 설치 버튼 · beforeinstallprompt · iOS/Android/PC 3단계 안내 모달)
-import { openModal, closeModal, ICON_X } from './ui.js?v=20261221-rot360';
-import { t } from './i18n.js?v=20261221-rot360';
+import { openModal, closeModal, ICON_X } from './ui.js?v=20261221-ctrl1';
+import { t } from './i18n.js?v=20261221-ctrl1';
 
 let deferredPrompt = null;
 let installed = false;

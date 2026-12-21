@@ -1,19 +1,20 @@
 // 한겨레중학교 3D 반탈출 — 3D 플레이 화면 (교실·복도·진짜 계단 이동 + 문제 풀이 + 음성 명령 + 폴백 칩)
-import { createEngine, attachOrbit, THREE, canvasTex } from '../three/engine.js?v=20261221-nav1';
-import { createSchool, floorY, H_FLOOR, COR_H, ROOM_H } from '../three/school3d.js?v=20261221-nav1';
-import { createAvatar } from '../three/avatar.js?v=20261221-nav1';
-import { t, getLang, esc } from '../core/i18n.js?v=20261221-nav1';
-import { openModal, closeModal, isModalOpen, toast, fmtTime, shuffle, ICON_X, ICON_RESET } from '../core/ui.js?v=20261221-nav1';
-import { buildRoundPlan, QUESTIONS } from '../data/questions.js?v=20261221-nav1';
-import { SUBJECTS, subjectById, floorInfo, SUBJECT_IDS } from '../data/school.js?v=20261221-nav1';
-import * as sfx from '../core/sfx.js?v=20261221-nav1';
-import * as store from '../core/store.js?v=20261221-nav1';
-import { speechSupported, createRecognizer, parseCommand, parseCommandChain } from '../core/voice.js?v=20261221-nav1';
-import { createActionQueue } from '../core/action-queue.js?v=20261221-nav1';
-import { mountModeToggle, getControlMode } from '../core/control-mode.js?v=20261221-nav1';
-import { triggerInstall } from '../core/pwa.js?v=20261221-nav1';
-import { reportWebGLError, showWebGLFallback } from '../core/webgl-fallback.js?v=20261221-nav1';
-import { speak as speakNeural, stopSpeak as stopNeuralSpeak } from '../core/neural-tts.js?v=20261221-nav1';
+import { createEngine, attachOrbit, THREE, canvasTex } from '../three/engine.js?v=20261221-nav2';
+import { createSchool, floorY, H_FLOOR, COR_H, ROOM_H } from '../three/school3d.js?v=20261221-nav2';
+import { createAvatar } from '../three/avatar.js?v=20261221-nav2';
+import { t, getLang, esc } from '../core/i18n.js?v=20261221-nav2';
+import { openModal, closeModal, isModalOpen, toast, fmtTime, shuffle, ICON_X, ICON_RESET } from '../core/ui.js?v=20261221-nav2';
+import { buildRoundPlan, QUESTIONS } from '../data/questions.js?v=20261221-nav2';
+import { SUBJECTS, subjectById, floorInfo, SUBJECT_IDS } from '../data/school.js?v=20261221-nav2';
+import * as sfx from '../core/sfx.js?v=20261221-nav2';
+import * as store from '../core/store.js?v=20261221-nav2';
+import { speechSupported, createRecognizer, parseCommand, parseCommandChain } from '../core/voice.js?v=20261221-nav2';
+import { createActionQueue } from '../core/action-queue.js?v=20261221-nav2';
+import { mountModeToggle, getControlMode } from '../core/control-mode.js?v=20261221-nav2';
+import { triggerInstall } from '../core/pwa.js?v=20261221-nav2';
+import { roomDisplayName } from './common.js?v=20261221-nav2';
+import { reportWebGLError, showWebGLFallback } from '../core/webgl-fallback.js?v=20261221-nav2';
+import { speak as speakNeural, stopSpeak as stopNeuralSpeak } from '../core/neural-tts.js?v=20261221-nav2';
 
 const VOICE_CHIPS = [
   ['voice.cmdStairs', '계단 올라가'], ['voice.cmdFloor2', '2층 가'], ['voice.cmdFloor3', '3층 가'],
@@ -113,9 +114,10 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
 
   // ---------- 이름 입력 모달 ----------
   function showNameModal() {
+    pauseTimer(); // 이름을 정하기 전에는 타이머를 멈춰 둔다 (모달에 머문 시간이 기록에 들어가지 않게)
     openModal(`
       <div class="name-modal">
-        <button class="x" data-close aria-label="닫기">${ICON_X}</button>
+        <button class="x" data-close aria-label="${esc(t('common.close'))}">${ICON_X}</button>
         <h3>🏫 ${esc(t('play.nameTitle'))}</h3>
         <p>${esc(t('play.nameSub'))}</p>
         <div class="field"><input id="nm-input" maxlength="20" placeholder="${esc(t('play.namePh'))}" autocomplete="off"></div>
@@ -124,21 +126,34 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
           <button type="button" class="mode-pill" data-mode="quiz">${esc(t('mode.quiz'))}</button>
         </div>
         <button type="button" class="btn btn-blue btn-big" id="nm-go" style="width:100%;margin-top:12px">${esc(t('play.nameGo'))}</button>
+        <button type="button" class="btn btn-ghost" id="nm-skip" style="width:100%;margin-top:8px">${esc(t('play.nameSkip'))}</button>
       </div>`, {
       onMount: () => {
         const inp = document.querySelector('#nm-input');
-        const go = async () => {
+        let settled = false;
+        const finish = (name) => {
+          if (settled) return; settled = true;
+          if (name) { store.saveName(name); state.learner = name; }
+          else { state.learner = t('play.guest'); }
+          // 이름 확정/건너뛰기 후에만 타이머 시작
+          state.startedAt = Date.now(); timerPaused = false;
+          closeModal();
+          restoreOrInit(); startGame();
+          const tEl = root.querySelector('#pg-time'); if (tEl) tEl.textContent = '00:00';
+        };
+        const go = () => {
           const v = inp.value.trim();
           if (!v) { toast(t('play.nameErr')); inp.focus(); return; }
-          store.saveName(v); state.learner = v;
-          closeModal();
-          restoreOrInit();
-          startGame();
+          finish(v);
         };
         document.querySelector('#nm-go')?.addEventListener('click', go);
+        document.querySelector('#nm-skip')?.addEventListener('click', () => finish(''));
         inp?.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
+        // ✕·배경 클릭도 '이름 없이 바로 체험'과 같이 바로 시작
+        document.querySelector('#modal-root .x')?.addEventListener('click', () => finish(''));
+        document.querySelector('#modal-root')?.addEventListener('click', (e) => { if (e.target && e.target.id === 'modal-root') finish(''); });
         document.querySelectorAll('.name-modal .mode-pill').forEach((b) => b.addEventListener('click', () => {
-          if (b.dataset.mode === 'quiz') { closeModal(); location.hash = '#/play?mode=quiz'; return; }
+          if (b.dataset.mode === 'quiz') { settled = true; timerPaused = false; closeModal(); location.hash = '#/play?mode=quiz'; return; }
           document.querySelectorAll('.name-modal .mode-pill').forEach((x) => x.classList.toggle('on', x === b));
         }));
         setTimeout(() => inp && inp.focus(), 60);
@@ -181,11 +196,11 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
         <div class="vcmd-chips" id="pg-vcmd-chips"></div>
       </div>
       <div class="kbd-pad" id="pg-kbdpad" role="group">
-        <button type="button" class="kp-btn kp-up" data-kdir="up" aria-label="앞으로">▲</button>
-        <button type="button" class="kp-btn kp-left" data-kdir="left" aria-label="왼쪽">◀</button>
+        <button type="button" class="kp-btn kp-up" data-kdir="up" aria-label="${esc(t('play.up'))}">▲</button>
+        <button type="button" class="kp-btn kp-left" data-kdir="left" aria-label="${esc(t('play.left'))}">◀</button>
         <span class="kp-mid">이동</span>
-        <button type="button" class="kp-btn kp-right" data-kdir="right" aria-label="오른쪽">▶</button>
-        <button type="button" class="kp-btn kp-down" data-kdir="down" aria-label="뒤로">▼</button>
+        <button type="button" class="kp-btn kp-right" data-kdir="right" aria-label="${esc(t('play.right'))}">▶</button>
+        <button type="button" class="kp-btn kp-down" data-kdir="down" aria-label="${esc(t('play.down'))}">▼</button>
       </div>
       <div class="move-hint" id="pg-movehint"></div>
       <div class="assistant-bubble hide" id="pg-bubble"></div>
@@ -304,7 +319,7 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
   const avatar = createAvatar({});
   engine.scene.add(avatar.root);
 
-  // ---------- 목표 방향 안내 (바닥의 실시간 화살표 + 황금 링 · 빛기둥 · 바운스 핀) — 20261221-nav1 ----------
+  // ---------- 목표 방향 안내 (바닥의 실시간 화살표 + 황금 링 · 빛기둥 · 바운스 핀) — 20261221-nav2 ----------
   const guide = (() => {
     const group = new THREE.Group();
     const ringMat = new THREE.MeshBasicMaterial({ color: '#fbbf24', transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false, depthTest: false });
@@ -382,6 +397,14 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
       get goal() { return goal; },
       get arrowVisible() { return arrowPivot.visible; },
       get visible() { return group.visible; },
+      // QA용: 바닥 화살표의 월드 꼭대기·꼬리 좌표 (목표 방향 검증)
+      get arrowWorld() {
+        if (!arrowPivot.visible) return null;
+        arrow.updateWorldMatrix(true, false);
+        const tip = new THREE.Vector3(0, 0.72, 0).applyMatrix4(arrow.matrixWorld);
+        const base = new THREE.Vector3(0, -0.5, 0).applyMatrix4(arrow.matrixWorld);
+        return { tip: [tip.x, tip.y, tip.z], base: [base.x, base.y, base.z] };
+      },
     };
   })();
   const orbit = attachOrbit(engine.camera, engine.renderer.domElement, {
@@ -552,6 +575,7 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
   //   180°를 넘기거나 교실 안에서 드래그하면 시점이 스냅백했다 → 이제 look 은 손을 떼도 유지.
   // · 카메라 위치는 목표점 주위 궤도(360°) + 벽/바닥/천장 충돌(boom) — 좁은 복도·교실에서도
   //   벽 밖으로 새지 않고 끊김 없이 한 바퀴 돈다.
+  let camSideX = -1; // 복도에서 벽에 막혀 카메라를 복도 축(x)으로 밀어낼 때의 방향(직전 값 유지)
   function updateCamera(dt, realDt = dt) {
     const ap = avatar.root.position;
     const rdt = Math.max(dt, realDt || dt);
@@ -605,6 +629,9 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
     }
 
     // 목표점 · 기본 시선각 · 기본 상하각 · 거리 부드럽게 추적
+    //  · 목표점이 벽 상자 밖으로 나가면(아바타가 창가 벽에 붙을 때 등) boom 이 0으로 무너져 카메라가 반대편으로 튀었음 → 목표점을 상자 안으로 클램프
+    _tv.x = clamp(_tv.x, bounds.x0 + 0.05, bounds.x1 - 0.05);
+    _tv.z = clamp(_tv.z, bounds.z0 + 0.05, bounds.z1 - 0.2);
     orbit.state.target.lerp(_tv, k);
     baseThetaCur += angDiff(baseThetaCur, baseTheta) * Math.min(1, rdt * 6);
     const kr = Math.min(1, rdt * (mode === 'room' ? 6 : 3));
@@ -649,10 +676,33 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
     if (oz > 1e-5) t = Math.min(t, (bounds.z1 - tgt.z) / oz); else if (oz < -1e-5) t = Math.min(t, (bounds.z0 - tgt.z) / oz);
     t = Math.max(0.8, Math.min(t, baseDist));
     const cam = engine.camera;
-    cam.position.set(tgt.x + ox * t, tgt.y + oy * t, tgt.z + oz * t);
-    cam.position.x = clamp(cam.position.x, bounds.x0, bounds.x1);
-    cam.position.y = clamp(cam.position.y, bounds.y0, bounds.y1);
-    cam.position.z = clamp(cam.position.z, bounds.z0, bounds.z1);
+    let cx = clamp(tgt.x + ox * t, bounds.x0, bounds.x1);
+    let cy = clamp(tgt.y + oy * t, bounds.y0, bounds.y1);
+    let cz = clamp(tgt.z + oz * t, bounds.z0, bounds.z1);
+    // 🛡️ 20261221-nav2: 회전 시 벽 충돌로 카메라가 아바타 몸통 속으로 파고들던 문제 수리
+    //  · 아바타와의 수평 거리 하한(MIN_CAM_DIST) 보장 — 복도는 x축으로 길기 때문에 모자란 거리만큼 복도 축(x)으로 밀어낸다
+    //  · z 는 벽 안쪽(bounds)을 절대 벗어나지 않는다 → 몸통 속·벽 밖 모두 0
+    const MIN_CAM_DIST = mode === 'corridor' ? (isSmall ? 3.2 : 3.0) : 1.8;
+    const hx = cx - ap.x, hz = cz - ap.z;
+    const hd = Math.hypot(hx, hz);
+    if (mode === 'corridor' && Math.abs(ox) > 0.35) camSideX = ox >= 0 ? 1 : -1;
+    if (hd < MIN_CAM_DIST) {
+      // 궤도 방향(ox,oz) 기준으로 밀어내기 — 벽에 막혀 줄어든 현재 벡터(hx,hz)가 아니라 원래 보려던 방향을 쓴다
+      const ol = Math.hypot(ox, oz) || 1;
+      const ux = ox / ol, uz = oz / ol;
+      let nx = clamp(ap.x + ux * MIN_CAM_DIST, bounds.x0, bounds.x1);
+      let nz = clamp(ap.z + uz * MIN_CAM_DIST, bounds.z0, bounds.z1);
+      const ddz = nz - ap.z;
+      if (Math.hypot(nx - ap.x, ddz) < MIN_CAM_DIST - 0.001) {
+        // 벽(z)에 막혀 모자라면 복도 축(x)으로 밀기 — 경계에 막히면 반대 방향으로
+        const need = Math.sqrt(Math.max(0, MIN_CAM_DIST * MIN_CAM_DIST - ddz * ddz));
+        nx = clamp(ap.x + camSideX * need, bounds.x0, bounds.x1);
+        if (Math.hypot(nx - ap.x, ddz) < MIN_CAM_DIST - 0.001) nx = clamp(ap.x - camSideX * need, bounds.x0, bounds.x1);
+      }
+      cx = nx; cz = nz;
+      cy = clamp(tgt.y + oy * MIN_CAM_DIST, bounds.y0, bounds.y1);
+    }
+    cam.position.set(cx, cy, cz);
     cam.lookAt(tgt);
   }
 
@@ -812,7 +862,7 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
   let lastNavText = '';
   let navGoalCur = null;
   let navArrivedCur = false;
-  // 🧭 시선(카메라) 기준 8방향 — 앞쪽 ↑ / 오른쪽 앞 ↗ / 오른쪽 → … (20261221-nav1)
+  // 🧭 시선(카메라) 기준 8방향 — 앞쪽 ↑ / 오른쪽 앞 ↗ / 오른쪽 → … (20261221-nav2)
   const _navFwd = new THREE.Vector3();
   function navDirText(dx, dz) {
     engine.camera.getWorldDirection(_navFwd);
@@ -890,7 +940,7 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
     guide.update(goal, avatar.root.position, state.floor, navArrivedCur);
     syncBottomUi(); // [👆 클릭하세요] 등장 애니메이션·리사이즈·모드 전환 뒤에도 토스트/말풍선과 항상 14px 이상 띄움
   }
-  // [🧭 바로 안내] — 현재 목표까지 자동으로 걸어가요 (20261221-nav1)
+  // [🧭 바로 안내] — 현재 목표까지 자동으로 걸어가요 (20261221-nav2)
   function guideToGoal() {
     if (cleanedUp) return;
     const obj = currentObjective();
@@ -942,7 +992,7 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
       const st = state.done.has(r.code) ? 'done' : state.open.has(r.code) ? 'open' : (nc && nc.code === r.code ? 'now' : '');
       const icon = state.done.has(r.code) ? '✅' : state.open.has(r.code) ? '🚪' : (nc && nc.code === r.code ? '🔑' : '🔒');
       return `<button type="button" class="class-row ${st}" data-class="${esc(r.code)}">
-        <span class="cr-code">${esc(r.code)}</span><span class="cr-name">${esc(r.name)}</span><span class="cr-st">${icon}</span>
+        <span class="cr-code">${esc(r.code)}</span><span class="cr-name">${esc(roomDisplayName(r))}</span><span class="cr-st">${icon}</span>
       </button>`;
     }).join('');
     const fi = floorInfo(state.floor);
@@ -1030,7 +1080,7 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
     if (!queue.length) { toast(t('admin.noData')); return; }
     quizOpen = true;
     let qi = 0; const results = [];
-    const modal = openModal(`<button type="button" class="x" data-close aria-label="닫기">${ICON_X}</button><div class="quiz-inner" id="quiz-inner"></div>`, { cls: 'quiz-modal', wide: false, onMount: () => paintQ() });
+    const modal = openModal(`<button type="button" class="x" data-close aria-label="${esc(t('common.close'))}">${ICON_X}</button><div class="quiz-inner" id="quiz-inner"></div>`, { cls: 'quiz-modal', wide: false, onMount: () => paintQ() });
     // 닫기(✕/배경) 시 상태 정리
     document.querySelector('#modal-root .x')?.addEventListener('click', () => { quizOpen = false; stopNeuralSpeak(); });
     document.querySelector('#modal-root .modal-backdrop')?.addEventListener('click', () => { quizOpen = false; stopNeuralSpeak(); });
@@ -1223,7 +1273,7 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
     const barRow = (s, good) => `<div class="cbar-row"><span class="lb">${esc(t((subjectById(s.subject) || SUBJECTS[0]).key))}</span><span class="bar"><i style="width:${s.pct}%;background:${good ? 'linear-gradient(90deg,#52dfa1,#16a566)' : 'linear-gradient(90deg,#ffb07a,#e2564a)'}"></i></span><span>${s.pct}%</span></div>`;
     openModal(`
       <div class="quiz-result">
-        <button class="x" data-close aria-label="닫기">${ICON_X}</button>
+        <button class="x" data-close aria-label="${esc(t('common.close'))}">${ICON_X}</button>
         <div class="big">🎉</div>
         <h2>${esc(t('play.completeTitle'))}</h2>
         <p>${esc(t('play.completeSub'))}</p>
@@ -1776,10 +1826,14 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
   root.querySelector('#pg-sound')?.addEventListener('click', (e) => { sfx.setMuted(!sfx.isMuted()); e.currentTarget.textContent = sfx.isMuted() ? '🔇' : '🔊'; });
   root.querySelector('#pg-install')?.addEventListener('click', () => triggerInstall());
 
-  // ---------- 타이머 ----------
+  // ---------- 타이머 (이름 모달이 떠 있는 동안에는 멈춤) ----------
+  let timerPaused = false;
+  let timerPausedAt = 0;
+  function pauseTimer() { if (!timerPaused) { timerPaused = true; timerPausedAt = Date.now(); } }
   const timerId = setInterval(() => {
     if (cleanedUp) return;
-    const el = root.querySelector('#pg-time'); if (el) el.textContent = fmtTime(Date.now() - state.startedAt);
+    const el = root.querySelector('#pg-time');
+    if (el) el.textContent = fmtTime(timerPaused ? Math.max(0, timerPausedAt - state.startedAt) : Date.now() - state.startedAt);
   }, 500);
 
   // ---------- 엔진 루프 ----------

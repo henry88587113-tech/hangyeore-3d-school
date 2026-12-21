@@ -318,7 +318,7 @@ export const DICT = {
   'pwa.des2d': ['“설치”를 눌러요.', 'Click “Install”.', '「インストール」を押します。', '点“安装”。', 'Nhấn “Cài đặt”.', 'Klik “Instal”.', 'Haz clic en «Instalar».'],
   'pwa.des3t': ['바탕화면에서 열기', 'Open from desktop', 'デスクトップから開く', '从桌面打开', 'Mở từ màn hình', 'Buka dari desktop', 'Abrir desde el escritorio'],
   'pwa.des3d': ['바탕화면 아이콘으로 앱처럼 열려요!', 'It opens like an app from your desktop icon!', 'デスクトップのアイコンからアプリのように開けます！', '从桌面图标就能像应用一样打开！', 'Mở như ứng dụng từ biểu tượng ngoài màn hình!', 'Terbuka seperti aplikasi dari ikon desktop!', '¡Se abre como una app desde el icono del escritorio!'],
-  // ---------- WebGL 안전 화면 (20261221-nav1) ----------
+  // ---------- WebGL 안전 화면 (20261221-nav2) ----------
   'webgl.title': ['3D 화면을 열 수 없어요', '3D view cannot be opened', '3D画面を開けません', '无法打开3D画面', 'Không thể mở màn hình 3D', 'Tidak dapat membuka tampilan 3D', 'No se puede abrir la vista 3D'],
   'webgl.desc': ['이 기기·브라우저에서 3D 화면을 열지 못했어요. [다시 시도]를 누르거나, 아래 버튼으로 3D 없이 문제만 바로 풀 수 있어요!', 'This device or browser could not open the 3D view. Press [Try again], or solve the questions right away without 3D using the button below!', 'この端末・ブラウザでは3D画面を開けませんでした。「もう一度試す」を押すか、下のボタンから3Dなしで問題だけすぐに解けます！', '这台设备或浏览器无法打开3D画面。请按[重试]，或点下方按钮不经过3D直接答题！', 'Thiết bị hoặc trình duyệt này không mở được màn hình 3D. Nhấn [Thử lại], hoặc giải câu hỏi ngay không cần 3D bằng nút bên dưới!', 'Perangkat atau peramban ini tidak dapat membuka tampilan 3D. Tekan [Coba lagi], atau langsung jawab soal tanpa 3D dengan tombol di bawah!', 'Este dispositivo o navegador no pudo abrir la vista 3D. Pulsa [Reintentar] o responde las preguntas ahora sin 3D con el botón de abajo.'],
   'webgl.retry': ['다시 시도', 'Try again', 'もう一度試す', '重试', 'Thử lại', 'Coba lagi', 'Reintentar'],
@@ -326,7 +326,7 @@ export const DICT = {
   'webgl.note': ['3D가 안 되는 기기에서도 문제 풀이·학습 기록은 그대로 저장돼요.', 'Even on devices without 3D, answers and learning records are saved as usual.', '3Dが使えない端末でも、問題演習と学習記録はそのまま保存されます。', '即使设备无法运行3D，答题与学习记录也会照常保存。', 'Ngay cả trên thiết bị không chạy được 3D, câu trả lời và lịch sử học tập vẫn được lưu như bình thường.', 'Bahkan di perangkat tanpa 3D, jawaban dan riwayat belajar tetap tersimpan seperti biasa.', 'Incluso en dispositivos sin 3D, las respuestas y el historial de aprendizaje se guardan igual.'],
   'webgl.home': ['홈으로 돌아가기', 'Back to home', 'ホームに戻る', '返回首页', 'Về trang chủ', 'Kembali ke beranda', 'Volver al inicio'],
 
-  // ---------- 공통 2모드 조작 + 정밀 연속 이동 (20261221-nav1) ----------
+  // ---------- 공통 2모드 조작 + 정밀 연속 이동 (20261221-nav2) ----------
   'vmode.voice': ['말로 움직이기', 'Move by voice', '音声で動く', '语音移动', 'Di chuyển bằng giọng nói', 'Gerak dengan suara', 'Moverse por voz'],
   'vmode.key': ['자판으로 움직이기', 'Move by keyboard', 'キーボードで動く', '键盘移动', 'Di chuyển bằng bàn phím', 'Gerak dengan papan ketik', 'Moverse con teclado'],
   'vmode.inputPh': ['명령을 입력하거나 🎤로 말하세요. 예) 일어나서 1-2반 들어가', 'Type a command or speak 🎤. e.g. Stand up and enter 1-2', '命令を入力するか🎤で話してください。例：立って1-2組に入って', '输入命令或点🎤说话。例：站起来进入1-2班', 'Nhập lệnh hoặc nói bằng 🎤. VD: Đứng lên rồi vào lớp 1-2', 'Ketik perintah atau bicara lewat 🎤. Mis. Berdiri lalu masuk 1-2', 'Escribe un comando o habla con 🎤. Ej.: Levántate y entra a 1-2'],
@@ -343,11 +343,11 @@ export const DICT = {
   'vmove.greet': ['🙇 인사해요!', '🙇 Bowing hello!', '🙇 おじぎします！', '🙇 正在行礼！', '🙇 Cúi chào!', '🙇 Membungkuk salam!', '🙇 ¡Haciendo una reverencia!'],
   'vmove.wave': ['👋 손을 흔들어요!', '👋 Waving hello!', '👋 手を振ります！', '👋 正在挥手！', '👋 Đang vẫy tay!', '👋 Melambaikan tangan!', '👋 ¡Saludando con la mano!'],
 
-  // ---------- 데스크③ 2차 재검수 (20261221-nav1) ----------
+  // ---------- 데스크③ 2차 재검수 (20261221-nav2) ----------
   'home.voiceHint': ['말로 입력하거나 아래 칩을 눌러 보세요!', 'Type a command or tap a chip below!', '話すか下のチップを押してみてください！', '用语音说或点下面的按钮试试！', 'Hãy nói hoặc bấm nút bên dưới!', 'Bicara atau ketuk tombol di bawah!', '¡Habla o toca un botón de abajo!'],
   'admin.kpiScoreSub': ['전체 정답률 평균', 'Overall avg accuracy', '全体正答率の平均', '整体平均正确率', 'Tỉ lệ đúng trung bình', 'Rata-rata akurasi', 'Precisión media general'],
 
-  // ---------- 모바일 심플 내비게이션 + 연속 자판 (20261221-nav1) ----------
+  // ---------- 모바일 심플 내비게이션 + 연속 자판 (20261221-nav2) ----------
   'ux.nav': ['📍 지금 할 일: {goal} 앞으로 가세요 →', '📍 Now: walk to {goal} →', '📍 今やること：{goal} へ進んでください →', '📍 现在要做：往{goal}走 →', '📍 Việc cần làm: đi đến {goal} →', '📍 Yang harus dilakukan: jalan ke {goal} →', '📍 Ahora: camina hacia {goal} →'],
   'ux.goClass': ['{name}반 문', 'class {name} door', '{name}組のドア', '{name}班门口', 'cửa lớp {name}', 'pintu kelas {name}', 'puerta de {name}'],
   'ux.goRoom': ['{name}반 교실 안', 'inside class {name}', '{name}組の教室', '{name}班教室里', 'trong lớp {name}', 'dalam kelas {name}', 'dentro del aula {name}'],
@@ -369,16 +369,16 @@ export const DICT = {
   'voice.dirBack': ['⬇️ 뒤로 가요', '⬇️ Going back', '⬇️ 後ろへ下がります', '⬇️ 向后退', '⬇️ Đi lùi lại', '⬇️ Jalan ke belakang', '⬇️ Voy hacia atrás'],
   'voice.stopped': ['⏹️ 멈췄어요', '⏹️ Stopped', '⏹️ 止まりました', '⏹️ 已停下', '⏹️ Đã dừng', '⏹️ Berhenti', '⏹️ Detenido'],
 
-  // ---------- 오른쪽 360° 시선 회전 (20261221-nav1) ----------
+  // ---------- 오른쪽 360° 시선 회전 (20261221-nav2) ----------
   'cam.group': ['시선 360도 회전', 'Turn view 360°', '視点を360度回す', '视角360度旋转', 'Xoay góc nhìn 360°', 'Putar pandangan 360°', 'Girar vista 360°'],
   'cam.left': ['왼쪽으로 시선 돌리기', 'Turn view left', '視点を左へ回す', '向左转动视角', 'Xoay góc nhìn sang trái', 'Putar pandangan ke kiri', 'Girar vista a la izquierda'],
   'cam.right': ['오른쪽으로 시선 돌리기', 'Turn view right', '視点を右へ回す', '向右转动视角', 'Xoay góc nhìn sang phải', 'Putar pandangan ke kanan', 'Girar vista a la derecha'],
   'cam.reset': ['시선 초기화', 'Reset view', '視点をリセット', '重置视角', 'Đặt lại góc nhìn', 'Atur ulang pandangan', 'Restablecer vista'],
   'cam.resetToast': ['시선을 정면으로 돌렸어요', 'View reset to front', '視点を正面に戻しました', '视角已回到正面', 'Đã đưa góc nhìn về phía trước', 'Pandangan kembali ke depan', 'Vista restablecida al frente'],
-  // ---------- 20261221-nav1: 영어 등 UI 언어에서 한글 누출 제거 ----------
+  // ---------- 20261221-nav2: 영어 등 UI 언어에서 한글 누출 제거 ----------
   'ux.quickMove': ['빠른 이동', 'Quick move', 'クイック移動', '快速移动', 'Di chuyển nhanh', 'Pindah cepat', 'Movimiento rápido'],
 
-  // ---------- 🧭 20261221-nav1: 실시간 바닥 화살표 · 거리 네비게이션 ----------
+  // ---------- 🧭 20261221-nav2: 실시간 바닥 화살표 · 거리 네비게이션 ----------
   'nav.badge': ['👉 다음 목표', '👉 Next goal', '👉 次の目標', '👉 下一个目标', '👉 Mục tiêu tiếp theo', '👉 Tujuan berikutnya', '👉 Siguiente meta'],
   'nav.to': ['🧭 {name}까지 {dist}m · {dir}', '🧭 To {name} · {dist}m · {dir}', '🧭 {name}まで {dist}m · {dir}', '🧭 距{name} {dist}m · {dir}', '🧭 Đến {name} · {dist}m · {dir}', '🧭 Ke {name} · {dist}m · {dir}', '🧭 A {name} · {dist}m · {dir}'],
   'nav.arrived': ['도착! ✅ {name}', 'Arrived! ✅ {name}', '到着！✅ {name}', '到达！✅ {name}', 'Đã đến! ✅ {name}', 'Sampai! ✅ {name}', '¡Llegaste! ✅ {name}'],
@@ -391,4 +391,24 @@ export const DICT = {
   'nav.d5': ['왼쪽 뒤 ↙', 'behind left ↙', '左後ろ ↙', '左后方 ↙', 'sau trái ↙', 'belakang kiri ↙', 'detrás izquierda ↙'],
   'nav.d6': ['왼쪽 ←', 'left ←', '左 ←', '左方 ←', 'bên trái ←', 'kiri ←', 'izquierda ←'],
   'nav.d7': ['왼쪽 앞 ↖', 'ahead left ↖', '左前 ↖', '左前方 ↖', 'trước trái ↖', 'depan kiri ↖', 'delante izquierda ↖'],
+
+  // ---------- 🧭 20261221-nav2: 이름 없이 체험 · 반 이름 · 푸터 i18n ----------
+  'play.nameSkip': ['이름 없이 바로 체험', 'Try now without a name', '名前なしですぐ体験', '不填名字直接体验', 'Trải nghiệm ngay không cần tên', 'Coba langsung tanpa nama', 'Probar ahora sin nombre'],
+  'play.guest': ['체험자', 'Guest', 'ゲスト', '体验者', 'Khách', 'Tamu', 'Invitado'],
+  'room.name': ['{code}반', 'Class {code}', '{code}組', '{code}班', 'Lớp {code}', 'Kelas {code}', 'Clase {code}'],
+  'foot.hubHome': ['PLAY ON 3D 홈', 'PLAY ON 3D Home', 'PLAY ON 3D ホーム', 'PLAY ON 3D 首页', 'PLAY ON 3D Trang chủ', 'PLAY ON 3D Beranda', 'PLAY ON 3D Inicio'],
+  'foot.hubRentals': ['PLAY ON 3D 대여 공간', 'PLAY ON 3D Rentals', 'PLAY ON 3D レンタル', 'PLAY ON 3D 租赁空间', 'PLAY ON 3D Khu cho thuê', 'PLAY ON 3D Sewa Ruang', 'PLAY ON 3D Alquiler'],
+  'play.up': ['앞으로', 'Forward', '前へ', '向前', 'Tiến', 'Maju', 'Adelante'],
+  'play.left': ['왼쪽', 'Left', '左', '向左', 'Trái', 'Kiri', 'Izquierda'],
+  'play.right': ['오른쪽', 'Right', '右', '向右', 'Phải', 'Kanan', 'Derecha'],
+  'play.down': ['뒤로', 'Back', '後ろへ', '向后', 'Lùi', 'Mundur', 'Atrás'],
+  'doc.title': [
+    '한계레중학교 3D 반탈출 — 1~3층 반별 3D 교실 탈출',
+    'Hangyeore Middle School 3D Escape — 3D Class Escape on Floors 1–3',
+    'ハンギョレ中学校 3Dクラス脱出 — 1~3階の教室を順に脱出',
+    '韩民族初中 3D 教室逃脱 — 1~3层逐班逃脱',
+    'Thoát lớp 3D – THCS Hangyeore — Thoát lớp 1~3 tầng',
+    'Escape Kelas 3D SMP Hangyeore — Escape kelas di lantai 1–3',
+    'Escape de Aula 3D – Escuela Hangyeore — Escape de aulas en pisos 1–3',
+  ],
 };

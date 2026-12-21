@@ -1,9 +1,9 @@
 // 한겨레중학교 3D 반탈출 — 홈(랜딩) 화면
-import { t, esc } from '../core/i18n.js?v=20261221-nav1';
-import { header, bindHeader, sourceButton, bindSource, footer, HUB_URL } from './common.js?v=20261221-nav1';
-import { FLOORS } from '../data/school.js?v=20261221-nav1';
-import { QUESTIONS } from '../data/questions.js?v=20261221-nav1';
-import * as store from '../core/store.js?v=20261221-nav1';
+import { t, esc } from '../core/i18n.js?v=20261221-nav2';
+import { header, bindHeader, sourceButton, bindSource, footer, HUB_URL, roomDisplayName } from './common.js?v=20261221-nav2';
+import { FLOORS } from '../data/school.js?v=20261221-nav2';
+import { QUESTIONS } from '../data/questions.js?v=20261221-nav2';
+import * as store from '../core/store.js?v=20261221-nav2';
 
 export function mountHome(root, { rerender }) {
   const rooms = store.activeRooms();
@@ -15,7 +15,7 @@ export function mountHome(root, { rerender }) {
     const fr = rooms.filter((r) => Number(r.floor) === f.floor);
     const chips = fr.map((r) => {
       const ok = done.has(r.code);
-      return `<span class="class-chip ${ok ? 'done' : ''}"><b>${esc(r.code)}</b><small>${esc(r.name)}</small>${ok ? ' ✅' : ''}</span>`;
+      return `<span class="class-chip ${ok ? 'done' : ''}"><b>${esc(r.code)}</b><small>${esc(roomDisplayName(r))}</small>${ok ? ' ✅' : ''}</span>`;
     }).join('');
     return `
       <div class="floor-card" style="--fc:${f.color}">

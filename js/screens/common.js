@@ -1,10 +1,16 @@
 // 한겨레중학교 3D 반탈출 — 공통 헤더(← PLAY ON 3D 허브 링크) · 출처 · 사용법 · 푸터
-import { t, getLang, setLang, LANGS, esc } from '../core/i18n.js?v=20261221-nav1';
-import { openModal, ICON_X } from '../core/ui.js?v=20261221-nav1';
-import { PHOTO_SOURCES, CODE_SOURCES } from '../data/sources.js?v=20261221-nav1';
-import { installButtonHtml, mountInstallButtons } from '../core/pwa.js?v=20261221-nav1';
+import { t, getLang, setLang, LANGS, esc } from '../core/i18n.js?v=20261221-nav2';
+import { openModal, ICON_X } from '../core/ui.js?v=20261221-nav2';
+import { PHOTO_SOURCES, CODE_SOURCES } from '../data/sources.js?v=20261221-nav2';
+import { installButtonHtml, mountInstallButtons } from '../core/pwa.js?v=20261221-nav2';
 
 export const HUB_URL = 'https://henry88587113-tech.github.io/playon-3d/#/rentals';
+
+// 내장 반(1-1·2-3 …)은 언어별 이름으로, 관리자가 만든 반은 입력한 이름 그대로 표시
+export function roomDisplayName(r) {
+  if (!r) return '';
+  return r.builtin ? t('room.name', { code: r.code }) : (r.name || '');
+}
 export const HUB_HOME = 'https://henry88587113-tech.github.io/playon-3d/#/';
 
 function langDropHtml() {
@@ -76,7 +82,7 @@ export function openSources() {
       <td><a href="${esc(s.page)}" target="_blank" rel="noopener">Wikimedia</a></td>
     </tr>`).join('');
   openModal(`
-    <button class="x" data-close aria-label="닫기">${ICON_X}</button>
+    <button class="x" data-close aria-label="${esc(t('common.close'))}">${ICON_X}</button>
     <h3>${esc(t('src.title'))}</h3>
     <p>${esc(t('src.sub'))}</p>
     <p style="margin-top:10px;font-weight:900;color:var(--navy)">${esc(t('src.code'))}</p>
@@ -96,7 +102,7 @@ export function openSources() {
 
 export function openHowTo() {
   openModal(`
-    <button class="x" data-close aria-label="닫기">${ICON_X}</button>
+    <button class="x" data-close aria-label="${esc(t('common.close'))}">${ICON_X}</button>
     <h3>${esc(t('how.title'))}</h3>
     <div class="pwa-steps" style="margin-top:12px">
       ${[1, 2, 3, 4].map((i) => `
@@ -112,6 +118,6 @@ export function openHowTo() {
 export function footer() {
   return `<footer class="site-foot notranslate" translate="no">
     <span>${esc(t('home.foot'))}</span>
-    <span>© 2026 HANGYEORE MIDDLE SCHOOL · 3D CLASS ESCAPE · <a href="${HUB_HOME}">PLAY ON 3D 홈</a> · <a href="${HUB_URL}">PLAY ON 3D 대여 공간</a></span>
+    <span>© 2026 HANGYEORE MIDDLE SCHOOL · 3D CLASS ESCAPE · <a href="${HUB_HOME}">${esc(t('foot.hubHome'))}</a> · <a href="${HUB_URL}">${esc(t('foot.hubRentals'))}</a></span>
   </footer>`;
 }

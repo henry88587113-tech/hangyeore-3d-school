@@ -1,8 +1,8 @@
 // 한겨레중학교 3D 반탈출 — 엑셀(.xlsx) 내보내기 · 양식 다운로드 · 반별 문제 업로드 파싱
-import { computeStats, listPlays, listRooms, listCustom } from './store.js?v=20261221-zfix1';
-import { QUESTIONS } from '../data/questions.js?v=20261221-zfix1';
-import { SUBJECTS, subjectById, subjectByKo } from '../data/school.js?v=20261221-zfix1';
-import { t } from './i18n.js?v=20261221-zfix1';
+import { computeStats, listPlays, listRooms, listCustom } from './store.js?v=20261221-zfix2';
+import { QUESTIONS } from '../data/questions.js?v=20261221-zfix2';
+import { SUBJECTS, subjectById, subjectByKo } from '../data/school.js?v=20261221-zfix2';
+import { t } from './i18n.js?v=20261221-zfix2';
 
 const subjKo = (id) => { const s = subjectById(id); return s ? s.ko : id; };
 function fmt(iso) {

@@ -1,19 +1,19 @@
 // 한겨레중학교 3D 반탈출 — 3D 플레이 화면 (교실·복도·진짜 계단 이동 + 문제 풀이 + 음성 명령 + 폴백 칩)
-import { createEngine, attachOrbit, THREE } from '../three/engine.js?v=20261221-zfix1';
-import { createSchool, floorY, H_FLOOR, COR_H, ROOM_H } from '../three/school3d.js?v=20261221-zfix1';
-import { createAvatar } from '../three/avatar.js?v=20261221-zfix1';
-import { t, getLang, esc } from '../core/i18n.js?v=20261221-zfix1';
-import { openModal, closeModal, isModalOpen, toast, fmtTime, shuffle, ICON_X } from '../core/ui.js?v=20261221-zfix1';
-import { buildRoundPlan, QUESTIONS } from '../data/questions.js?v=20261221-zfix1';
-import { SUBJECTS, subjectById, floorInfo, SUBJECT_IDS } from '../data/school.js?v=20261221-zfix1';
-import * as sfx from '../core/sfx.js?v=20261221-zfix1';
-import * as store from '../core/store.js?v=20261221-zfix1';
-import { speechSupported, createRecognizer, parseCommand, parseCommandChain } from '../core/voice.js?v=20261221-zfix1';
-import { createActionQueue } from '../core/action-queue.js?v=20261221-zfix1';
-import { mountModeToggle, getControlMode } from '../core/control-mode.js?v=20261221-zfix1';
-import { triggerInstall } from '../core/pwa.js?v=20261221-zfix1';
-import { reportWebGLError, showWebGLFallback } from '../core/webgl-fallback.js?v=20261221-zfix1';
-import { speak as speakNeural, stopSpeak as stopNeuralSpeak } from '../core/neural-tts.js?v=20261221-zfix1';
+import { createEngine, attachOrbit, THREE } from '../three/engine.js?v=20261221-zfix2';
+import { createSchool, floorY, H_FLOOR, COR_H, ROOM_H } from '../three/school3d.js?v=20261221-zfix2';
+import { createAvatar } from '../three/avatar.js?v=20261221-zfix2';
+import { t, getLang, esc } from '../core/i18n.js?v=20261221-zfix2';
+import { openModal, closeModal, isModalOpen, toast, fmtTime, shuffle, ICON_X } from '../core/ui.js?v=20261221-zfix2';
+import { buildRoundPlan, QUESTIONS } from '../data/questions.js?v=20261221-zfix2';
+import { SUBJECTS, subjectById, floorInfo, SUBJECT_IDS } from '../data/school.js?v=20261221-zfix2';
+import * as sfx from '../core/sfx.js?v=20261221-zfix2';
+import * as store from '../core/store.js?v=20261221-zfix2';
+import { speechSupported, createRecognizer, parseCommand, parseCommandChain } from '../core/voice.js?v=20261221-zfix2';
+import { createActionQueue } from '../core/action-queue.js?v=20261221-zfix2';
+import { mountModeToggle, getControlMode } from '../core/control-mode.js?v=20261221-zfix2';
+import { triggerInstall } from '../core/pwa.js?v=20261221-zfix2';
+import { reportWebGLError, showWebGLFallback } from '../core/webgl-fallback.js?v=20261221-zfix2';
+import { speak as speakNeural, stopSpeak as stopNeuralSpeak } from '../core/neural-tts.js?v=20261221-zfix2';
 
 const VOICE_CHIPS = [
   ['voice.cmdStairs', '계단 올라가'], ['voice.cmdFloor2', '2층 가'], ['voice.cmdFloor3', '3층 가'],
@@ -247,10 +247,11 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
     document.body.classList.toggle('hy-cta-on', ctaOn);
     let toastBottom = Math.max(22, vh - sr.bottom + 12); // 하단 슬림 바·패널 위
     let bubbleBottom = 12;
+    const ctaGap = vh < 480 ? 8 : 14; // 짧은 가로 화면에서는 목표 배지와 토스트 사이 공간을 남기게
     if (ctaOn) {
       const cr = nearCta.getBoundingClientRect();
-      toastBottom = Math.max(toastBottom, vh - cr.top + 14);
-      bubbleBottom = Math.max(12, sr.bottom - cr.top + 14);
+      toastBottom = Math.max(toastBottom, vh - cr.top + ctaGap);
+      bubbleBottom = Math.max(12, sr.bottom - cr.top + ctaGap);
     }
     docEl.style.setProperty('--hy-bubble-bottom', `${Math.round(bubbleBottom)}px`);
     // 말풍선이 실제로 보이면 토스트를 말풍선 위로 한 층 더 올린다 (데스크톱에서 토스트↔말풍선 겹침 0)

@@ -1,7 +1,7 @@
 // 한겨레중학교 3D 반탈출 — 1~3층 연결된 실제 학교 건물 (교실 내부 · 복도 · 진짜 계단실 · EXIT 문)
 // · 모든 3D 요소 자체 제작 (외부 3D 모델 0개)
 // · 계단: 1층 → 2층 → 3층 실제 계단(디딤판·난간·반계단)을 걸어 올라감 (아바타 Y 실제 상승)
-import { THREE, canvasTex, labelSprite, roundRect } from './engine.js?v=20261221-zfix1';
+import { THREE, canvasTex, labelSprite, roundRect } from './engine.js?v=20261221-zfix2';
 
 export const H_FLOOR = 4.2;
 export const COR_H = 3.3;

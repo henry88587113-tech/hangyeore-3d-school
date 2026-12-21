@@ -1,12 +1,12 @@
 // 한겨레중학교 3D 반탈출 — 앱 라우터 (#/ , #/play, #/play?mode=quiz, #/admin)
-import { mountHome } from './screens/home.js?v=20261221-nav2';
-import { mountPlay } from './screens/play.js?v=20261221-nav2';
-import { mountQuizOnly } from './screens/quizonly.js?v=20261221-nav2';
-import { mountAdmin } from './screens/admin.js?v=20261221-nav2';
-import { closeModal } from './core/ui.js?v=20261221-nav2';
-import { getLang, setLang, LANGS } from './core/i18n.js?v=20261221-nav2';
-import { initPwa } from './core/pwa.js?v=20261221-nav2';
-import * as store from './core/store.js?v=20261221-nav2';
+import { mountHome } from './screens/home.js?v=20261221-flow3';
+import { mountPlay } from './screens/play.js?v=20261221-flow3';
+import { mountQuizOnly } from './screens/quizonly.js?v=20261221-flow3';
+import { mountAdmin } from './screens/admin.js?v=20261221-flow3';
+import { closeModal } from './core/ui.js?v=20261221-flow3';
+import { getLang, setLang, LANGS } from './core/i18n.js?v=20261221-flow3';
+import { initPwa } from './core/pwa.js?v=20261221-flow3';
+import * as store from './core/store.js?v=20261221-flow3';
 
 const root = document.getElementById('app');
 let cleanup = null;

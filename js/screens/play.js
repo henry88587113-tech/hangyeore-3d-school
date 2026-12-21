@@ -1,20 +1,20 @@
 // 한겨레중학교 3D 반탈출 — 3D 플레이 화면 (교실·복도·진짜 계단 이동 + 문제 풀이 + 음성 명령 + 폴백 칩)
-import { createEngine, attachOrbit, THREE, canvasTex } from '../three/engine.js?v=20261221-nav2';
-import { createSchool, floorY, H_FLOOR, COR_H, ROOM_H } from '../three/school3d.js?v=20261221-nav2';
-import { createAvatar } from '../three/avatar.js?v=20261221-nav2';
-import { t, getLang, esc } from '../core/i18n.js?v=20261221-nav2';
-import { openModal, closeModal, isModalOpen, toast, fmtTime, shuffle, ICON_X, ICON_RESET } from '../core/ui.js?v=20261221-nav2';
-import { buildRoundPlan, QUESTIONS } from '../data/questions.js?v=20261221-nav2';
-import { SUBJECTS, subjectById, floorInfo, SUBJECT_IDS } from '../data/school.js?v=20261221-nav2';
-import * as sfx from '../core/sfx.js?v=20261221-nav2';
-import * as store from '../core/store.js?v=20261221-nav2';
-import { speechSupported, createRecognizer, parseCommand, parseCommandChain } from '../core/voice.js?v=20261221-nav2';
-import { createActionQueue } from '../core/action-queue.js?v=20261221-nav2';
-import { mountModeToggle, getControlMode } from '../core/control-mode.js?v=20261221-nav2';
-import { triggerInstall } from '../core/pwa.js?v=20261221-nav2';
-import { roomDisplayName } from './common.js?v=20261221-nav2';
-import { reportWebGLError, showWebGLFallback } from '../core/webgl-fallback.js?v=20261221-nav2';
-import { speak as speakNeural, stopSpeak as stopNeuralSpeak } from '../core/neural-tts.js?v=20261221-nav2';
+import { createEngine, attachOrbit, THREE, canvasTex } from '../three/engine.js?v=20261221-flow3';
+import { createSchool, floorY, H_FLOOR, COR_H, ROOM_H } from '../three/school3d.js?v=20261221-flow3';
+import { createAvatar } from '../three/avatar.js?v=20261221-flow3';
+import { t, getLang, esc } from '../core/i18n.js?v=20261221-flow3';
+import { openModal, closeModal, isModalOpen, toast, fmtTime, shuffle, ICON_X, ICON_RESET } from '../core/ui.js?v=20261221-flow3';
+import { buildRoundPlan, QUESTIONS } from '../data/questions.js?v=20261221-flow3';
+import { SUBJECTS, subjectById, floorInfo, SUBJECT_IDS } from '../data/school.js?v=20261221-flow3';
+import * as sfx from '../core/sfx.js?v=20261221-flow3';
+import * as store from '../core/store.js?v=20261221-flow3';
+import { speechSupported, createRecognizer, parseCommand, parseCommandChain } from '../core/voice.js?v=20261221-flow3';
+import { createActionQueue } from '../core/action-queue.js?v=20261221-flow3';
+import { mountModeToggle, getControlMode } from '../core/control-mode.js?v=20261221-flow3';
+import { triggerInstall } from '../core/pwa.js?v=20261221-flow3';
+import { roomDisplayName } from './common.js?v=20261221-flow3';
+import { reportWebGLError, showWebGLFallback } from '../core/webgl-fallback.js?v=20261221-flow3';
+import { speak as speakNeural, stopSpeak as stopNeuralSpeak } from '../core/neural-tts.js?v=20261221-flow3';
 
 const VOICE_CHIPS = [
   ['voice.cmdStairs', '계단 올라가'], ['voice.cmdFloor2', '2층 가'], ['voice.cmdFloor3', '3층 가'],
@@ -184,7 +184,7 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
         <button type="button" class="nt-go" id="pg-nav-go">${esc(t('nav.go'))}</button>
       </div>
       <div class="floor-badge" id="pg-floor-badge">🏫 1층</div>
-      <div class="progress-chips" id="pg-chips"></div>
+      <div class="stage-bar" id="pg-stagebar" role="group"></div>
       <div class="exit-hint" id="pg-exit-hint">🔒 EXIT</div>
       <div class="vmode-bar" id="pg-vmode"></div>
       <div class="vcmd-dock" id="pg-vcmd">
@@ -223,7 +223,7 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
   const canvasWrap = root.querySelector('#pg-canvas');
   const panel = root.querySelector('#pg-panel');
   const bubble = root.querySelector('#pg-bubble');
-  const chipsEl = root.querySelector('#pg-chips');
+  const stageBar = root.querySelector('#pg-stagebar');
   const exitHint = root.querySelector('#pg-exit-hint');
   const fadeEl = root.querySelector('#pg-fade');
   const stageToastEl = root.querySelector('#pg-stagetoast');
@@ -319,7 +319,7 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
   const avatar = createAvatar({});
   engine.scene.add(avatar.root);
 
-  // ---------- 목표 방향 안내 (바닥의 실시간 화살표 + 황금 링 · 빛기둥 · 바운스 핀) — 20261221-nav2 ----------
+  // ---------- 목표 방향 안내 (바닥의 실시간 화살표 + 황금 링 · 빛기둥 · 바운스 핀) — 20261221-flow3 ----------
   const guide = (() => {
     const group = new THREE.Group();
     const ringMat = new THREE.MeshBasicMaterial({ color: '#fbbf24', transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false, depthTest: false });
@@ -679,7 +679,7 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
     let cx = clamp(tgt.x + ox * t, bounds.x0, bounds.x1);
     let cy = clamp(tgt.y + oy * t, bounds.y0, bounds.y1);
     let cz = clamp(tgt.z + oz * t, bounds.z0, bounds.z1);
-    // 🛡️ 20261221-nav2: 회전 시 벽 충돌로 카메라가 아바타 몸통 속으로 파고들던 문제 수리
+    // 🛡️ 20261221-flow3: 회전 시 벽 충돌로 카메라가 아바타 몸통 속으로 파고들던 문제 수리
     //  · 아바타와의 수평 거리 하한(MIN_CAM_DIST) 보장 — 복도는 x축으로 길기 때문에 모자란 거리만큼 복도 축(x)으로 밀어낸다
     //  · z 는 벽 안쪽(bounds)을 절대 벗어나지 않는다 → 몸통 속·벽 밖 모두 0
     const MIN_CAM_DIST = mode === 'corridor' ? (isSmall ? 3.2 : 3.0) : 1.8;
@@ -745,20 +745,64 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
   });
 
   // ---------- HUD ----------
+  // 🏁 3스테이지 층 진행 바 (20261221-flow3) — 1층 → 2층 → 3층 → EXIT, 지금 단계는 빛나고, 끝난 층은 ✓
+  function floorStats(f) {
+    const fr = roomsOnFloor(f);
+    const d = fr.filter((r) => state.done.has(r.code)).length;
+    return { total: fr.length, done: d, complete: fr.length > 0 && d === fr.length };
+  }
+  // 지금 진행 중인(아직 안 끝난) 첫 번째 층 · 모든 층을 끝냈으면 null → EXIT 가 현재 단계
+  function activeFloorStage() {
+    const f = floorsWithRooms.find((fl) => !floorStats(fl).complete);
+    return f === undefined ? null : f;
+  }
+  function stageTrackHtml() {
+    const active = activeFloorStage();
+    const parts = [];
+    floorsWithRooms.forEach((f, i) => {
+      const st = floorStats(f);
+      const cls = st.complete ? 'done' : (f === active ? 'cur' : 'lock');
+      const ico = st.complete ? '✓' : (f === active ? '📍' : '🔒');
+      const cnt = f === active ? `(${st.done}/${st.total})` : (st.complete ? `${st.done}/${st.total}` : '');
+      parts.push(`<span class="sb-node ${cls}" data-stage="floor-${f}"><span class="sb-ico">${ico}</span><span class="sb-lb">${esc(t('home.floorLabel', { n: f }))}</span>${cnt ? `<span class="sb-cnt">${esc(cnt)}</span>` : ''}</span>`);
+      const isLast = i === floorsWithRooms.length - 1;
+      const linkDone = isLast ? state.exitOpen : st.complete;
+      parts.push(`<span class="sb-link ${linkDone ? 'done' : ''}" aria-hidden="true">→</span>`);
+    });
+    const exitCur = active === null;
+    const exitCls = state.exitOpen ? `${exitCur ? 'cur' : 'done'} exit open` : 'lock exit';
+    const exitIco = state.exitOpen ? '🚪' : '🏁';
+    parts.push(`<span class="sb-node ${exitCls}" data-stage="exit"><span class="sb-ico">${exitIco}</span><span class="sb-lb">EXIT</span></span>`);
+    return parts.join('');
+  }
+  function stageSubHtml() {
+    const total = roomsAll.length;
+    const d = state.done.size;
+    let left = '';
+    if (state.exitOpen) {
+      left = `<span class="sb-keys open">${esc(t('stage.exitOpen'))}</span>`;
+    } else {
+      const f = activeFloorStage() ?? state.floor;
+      const st = floorStats(f);
+      left = `<span class="sb-keys">${esc(t('stage.keysLeft', { floor: t('home.floorLabel', { n: f }), n: Math.max(0, st.total - st.done) }))}</span>`;
+    }
+    return `${left}<span class="sb-sep" aria-hidden="true">·</span><span class="sb-total">${esc(t('stage.total', { d, t: total }))}</span>`;
+  }
+  function renderStageBar() {
+    if (!stageBar) return;
+    stageBar.setAttribute('aria-label', t('stage.label'));
+    stageBar.innerHTML = `<div class="sb-track">${stageTrackHtml()}</div><div class="sb-sub">${stageSubHtml()}</div>`;
+    stageBar.dataset.floor = String(state.floor);
+    stageBar.dataset.active = String(activeFloorStage() ?? 'exit');
+  }
   function updateHud() {
     const sc = root.querySelector('#pg-score'); if (sc) sc.textContent = String(state.score);
     const fl = root.querySelector('#pg-floor'); if (fl) fl.textContent = t('play.floorBadge', { n: state.floor, g: floorInfo(state.floor).grade });
     const fb = root.querySelector('#pg-floor-badge');
     if (fb) fb.innerHTML = `🏫 <b>${esc(t('home.floorLabel', { n: state.floor }))}</b> · ${esc(t('home.gradeLabel', { n: floorInfo(state.floor).grade }))}`;
-    const fr = roomsOnFloor(state.floor);
-    const nc = nextClass();
-    chipsEl.innerHTML = roomsAll.map((r) => {
-      const cls = state.done.has(r.code) ? 'done' : state.open.has(r.code) ? 'open' : (nc && nc.code === r.code ? 'now' : '');
-      const icon = state.done.has(r.code) ? '✅' : state.open.has(r.code) ? '🔑' : (nc && nc.code === r.code ? '🔒' : '·');
-      return `<span class="pchip ${cls}">${icon} ${esc(r.code)}</span>`;
-    }).join('');
     if (state.exitOpen) { exitHint.textContent = `🚪 ${t('play.exitToast').replace('🚪 ', '')}`; exitHint.classList.add('open'); }
     else { exitHint.textContent = `🔒 EXIT`; exitHint.classList.remove('open'); }
+    renderStageBar();
     renderQuickChips();
     updateNavTask(true);
   }
@@ -862,7 +906,7 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
   let lastNavText = '';
   let navGoalCur = null;
   let navArrivedCur = false;
-  // 🧭 시선(카메라) 기준 8방향 — 앞쪽 ↑ / 오른쪽 앞 ↗ / 오른쪽 → … (20261221-nav2)
+  // 🧭 시선(카메라) 기준 8방향 — 앞쪽 ↑ / 오른쪽 앞 ↗ / 오른쪽 → … (20261221-flow3)
   const _navFwd = new THREE.Vector3();
   function navDirText(dx, dz) {
     engine.camera.getWorldDirection(_navFwd);
@@ -883,13 +927,15 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
     if (cleanedUp) return;
     const obj = currentObjective();
     const goal = goalForObjective(obj);
-    const key = [obj.kind, obj.code || '', obj.floor || '', state.floor, state.done.size, state.open.size, getLang(), goal ? 1 : 0].join('|');
+    const key = [obj.kind, obj.code || '', obj.floor || '', state.floor, state.done.size, state.open.size, state.exitOpen ? 1 : 0, getLang(), goal ? 1 : 0].join('|');
     if (force || key !== lastNavKey) {
       lastNavKey = key;
       lastNavText = '';
-      navMetaEl.textContent = t('ux.floorProg', { n: state.floor, d: state.done.size, t: roomsAll.length });
+      // 1줄 '지금 할 일' 미션 큐(본문) + 방향·거리(메타) — 20261221-flow3
+      navTextEl.textContent = obj.title || obj.label || '';
+      navEl.dataset.kind = obj.kind || '';
       if (!goal) {
-        navTextEl.textContent = t('ux.goDone');
+        navMetaEl.textContent = '';
         navEl.classList.add('is-done');
         navEl.classList.remove('arrived');
       }
@@ -897,6 +943,7 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
       if (goal) nearCtaSub.textContent = goal.sub;
       guide.setGoal(goal);
       if (navGoEl) navGoEl.hidden = !goal;
+      renderStageBar();
     }
     if (goal) {
       const ap = avatar.root.position;
@@ -905,9 +952,9 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
       const near = d <= goal.near;
       const arrived = d <= navArriveRadius(goal.kind);
       const navTxt = arrived
-        ? t('nav.arrived', { name: goal.label })
-        : t('nav.to', { name: goal.label, dist: d.toFixed(1), dir: navDirText(dx, dz) });
-      if (navTxt !== lastNavText) { lastNavText = navTxt; navTextEl.textContent = navTxt; }
+        ? t('nav.arrivedShort')
+        : t('nav.distDir', { dist: d.toFixed(1), dir: navDirText(dx, dz) });
+      if (navTxt !== lastNavText) { lastNavText = navTxt; navMetaEl.textContent = navTxt; }
       navEl.classList.remove('is-done');
       navEl.classList.toggle('arrived', arrived);
       if (arrived && !navArrivedCur && !quizOpen) { try { sfx.sfxCorrect(); } catch (_) {} }
@@ -940,7 +987,7 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
     guide.update(goal, avatar.root.position, state.floor, navArrivedCur);
     syncBottomUi(); // [👆 클릭하세요] 등장 애니메이션·리사이즈·모드 전환 뒤에도 토스트/말풍선과 항상 14px 이상 띄움
   }
-  // [🧭 바로 안내] — 현재 목표까지 자동으로 걸어가요 (20261221-nav2)
+  // [🧭 바로 안내] — 현재 목표까지 자동으로 걸어가요 (20261221-flow3)
   function guideToGoal() {
     if (cleanedUp) return;
     const obj = currentObjective();
@@ -1196,14 +1243,71 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
     stageToast(t('play.stampToast', { name: code }), 2000);
     toast(t('play.stampToast', { name: code }));
     avatar.faceTo(school.layout[code].cx, -8.0, true);
-    const fr = roomsOnFloor(state.floor);
+    const roomFloor = Number((roomsAll.find((r) => r.code === code) || {}).floor) || state.floor;
+    const fr = roomsOnFloor(roomFloor);
     const allDone = fr.length && fr.every((r) => state.done.has(r.code));
-    if (state.exitOpen) { setTimeout(() => { if (!cleanedUp) { sfx.sfxDoor(); toast(t('play.exitToast')); setBubble(t('play.descExit')); } }, 500); }
-    else if (allDone && state.stairsOpen[state.floor]) {
-      const nf = floorsWithRooms[floorsWithRooms.indexOf(state.floor) + 1] || (state.floor + 1);
-      setTimeout(() => { if (!cleanedUp) { sfx.sfxDoor(); toast(t('play.stairsToast', { floor: nf })); setBubble(t('play.descStairs', { floor: state.floor })); } }, 500);
+    if (state.exitOpen) {
+      setBubble(t('play.descExit'));
+      setTimeout(() => { if (!cleanedUp) { sfx.sfxDoor(); showFloorClearCard({ floor: roomFloor, next: null }); } }, 700);
+    } else if (allDone && state.stairsOpen[roomFloor]) {
+      const nf = floorsWithRooms[floorsWithRooms.indexOf(roomFloor) + 1] || (roomFloor + 1);
+      setBubble(t('play.descStairs', { floor: roomFloor }));
+      setTimeout(() => { if (!cleanedUp) { sfx.sfxDoor(); showFloorClearCard({ floor: roomFloor, next: nf }); } }, 700);
     }
     renderPanel(); updateHud();
+  }
+
+  // ---------- 🎉 층 클리어 축하 카드 (20261221-flow3) — 층을 다 끝내면 한 번 크게 축하 + [계단 안내 받기] ----------
+  let floorClearEl = null;
+  function dismissFloorClear() {
+    if (floorClearEl) { try { floorClearEl.remove(); } catch (_) {} floorClearEl = null; }
+    document.body.classList.remove('hy-fclear-on');
+  }
+  function showFloorClearCard({ floor, next = null }) {
+    if (cleanedUp || isModalOpen()) return;
+    dismissFloorClear();
+    const isExit = next === null || next === undefined;
+    const fi = floorInfo(floor);
+    const title = t('clear.title', { floor: t('home.floorLabel', { n: floor }), grade: t('home.gradeLabel', { n: fi.grade }) });
+    const sub = isExit ? t('clear.subExit') : t('clear.subStairs', { next });
+    const goLb = isExit ? t('clear.goExit') : t('clear.goStairs', { next });
+    const el = document.createElement('div');
+    el.className = 'floor-clear-scrim';
+    el.id = 'pg-fclear';
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-modal', 'true');
+    el.setAttribute('aria-labelledby', 'pg-fclear-title');
+    el.innerHTML = `
+      <div class="floor-clear-card ${isExit ? 'is-exit' : ''}">
+        <div class="fc-emoji" aria-hidden="true">🎉</div>
+        <div class="fc-title" id="pg-fclear-title">${esc(title)}</div>
+        <div class="fc-sub">${esc(sub)}</div>
+        <div class="fc-track">${stageTrackHtml()}</div>
+        <button type="button" class="fc-go" id="pg-fclear-go">${esc(goLb)}</button>
+        <button type="button" class="fc-later" id="pg-fclear-later">${esc(t('clear.later'))}</button>
+      </div>`;
+    stage.appendChild(el);
+    floorClearEl = el;
+    document.body.classList.add('hy-fclear-on');
+    // 종전 토스트·중앙 스탬프 토스트는 축하 카드에 가리지 않게 정리
+    try { const tr = document.getElementById('toast-root'); if (tr) tr.querySelectorAll('.toast').forEach((x) => x.remove()); } catch (_) {}
+    stageToastEl.classList.remove('on');
+    const goBtn = el.querySelector('#pg-fclear-go');
+    const laterBtn = el.querySelector('#pg-fclear-later');
+    goBtn?.addEventListener('click', () => {
+      if (cleanedUp) return;
+      dismissFloorClear();
+      try { goBtn.blur(); } catch (_) {}
+      sfx.sfxTap();
+      updateHud(); // '지금 할 일' 미션 큐·바닥 화살표를 계단(또는 EXIT)으로 즉시 활성화
+      if (isExit) doExit(); else goUp();
+    });
+    laterBtn?.addEventListener('click', () => { try { laterBtn.blur(); } catch (_) {} sfx.sfxTap(); dismissFloorClear(); updateHud(); });
+    el.addEventListener('click', (e) => { if (e.target === el) dismissFloorClear(); });
+    updateNavTask(true);
+    burst('🎉'); burst('✨'); burst('⭐');
+    try { sfx.sfxFanfare(); } catch (_) {}
+    setTimeout(() => { if (floorClearEl === el && !cleanedUp) { try { goBtn && goBtn.focus({ preventScroll: true }); } catch (_) {} } }, 80);
   }
 
   // ---------- 계단으로 층 이동 (진짜 계단 걷기) ----------
@@ -1887,18 +1991,31 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
     state, school, avatar, engine, orbit, plans, roomsAll, queue, vmode, seats: school.seats, move, guide,
     get nextClass() { return nextClass(); }, get curNode() { return curNode; }, get quizOpen() { return quizOpen; },
     get navText() { return navTextEl ? navTextEl.textContent : ''; },
-    get navInfo() { return { text: navTextEl ? navTextEl.textContent : '', arrived: navEl.classList.contains('arrived'), dist: navEl.dataset.dist || '', disabled: navGoEl ? navGoEl.disabled : null, hidden: navGoEl ? navGoEl.hidden : null }; },
+    get navInfo() { return { text: navTextEl ? navTextEl.textContent : '', meta: navMetaEl ? navMetaEl.textContent : '', kind: navEl.dataset.kind || '', arrived: navEl.classList.contains('arrived'), dist: navEl.dataset.dist || '', disabled: navGoEl ? navGoEl.disabled : null, hidden: navGoEl ? navGoEl.hidden : null, mainClipped: navTextEl ? navTextEl.scrollWidth > navTextEl.clientWidth + 1 : null, metaClipped: navMetaEl ? navMetaEl.scrollWidth > navMetaEl.clientWidth + 1 : null }; },
+    get stageInfo() {
+      const sb = root.querySelector('#pg-stagebar');
+      const fcl = root.querySelector('#pg-fclear');
+      const txt = (el) => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '');
+      return {
+        floor: state.floor, done: [...state.done], open: [...state.open], exitOpen: state.exitOpen, stairsOpen: { ...state.stairsOpen },
+        active: activeFloorStage(), barText: txt(sb), barRect: sb ? (() => { const b = sb.getBoundingClientRect(); return [Math.round(b.x), Math.round(b.y), Math.round(b.width), Math.round(b.height)]; })() : null,
+        barNodes: sb ? [...sb.querySelectorAll('.sb-node')].map((n) => ({ cls: n.className, text: txt(n) })) : [],
+        card: !!fcl, cardTitle: txt(root.querySelector('#pg-fclear-title')), cardSub: txt(root.querySelector('.floor-clear-card .fc-sub')), cardGo: txt(root.querySelector('#pg-fclear-go')), cardGoVisible: !!(fcl && root.querySelector('#pg-fclear-go')),
+        guideGoal: guide.goal ? { kind: guide.goal.kind, x: +guide.goal.x.toFixed(2), z: +guide.goal.z.toFixed(2) } : null, guideVisible: guide.visible, guideArrow: guide.arrowVisible,
+      };
+    },
     get nearCta() { return { hidden: nearCta.hidden, kind: nearCta.dataset.kind || '', sub: nearCtaSub.textContent }; },
     get panelCollapsed() { return panel.classList.contains('m-collapsed'); },
     get camMode() { return curCamMode; },
     get look() { return { yaw: look.yaw, pitch: look.pitch, homing: lookHoming, baseTheta: curBaseTheta, phi: orbit.state.phi, dragging: orbit.isDragging(), rotHold: rotHold ? rotHold.dir : 0 }; },
-    actions: { openQuiz, enterClass, goUp, doExit, handleCommand, goTo, leave, findPath, syncSchool, kbdStep, standNow, updateNavTask, guideToGoal, clearNode: () => { curNode = null; }, parseChain: (text) => parseCommandChain(text, roomsAll), resetLook, setLook: (y, p) => { look.yaw = y || 0; look.pitch = clamp(p || 0, -LOOK_PITCH_MAX, LOOK_PITCH_MAX); lookHoming = false; } },
+    actions: { openQuiz, enterClass, goUp, doExit, handleCommand, goTo, leave, findPath, syncSchool, kbdStep, standNow, updateNavTask, guideToGoal, showFloorClearCard, dismissFloorClear, renderStageBar, clearNode: () => { curNode = null; }, parseChain: (text) => parseCommandChain(text, roomsAll), resetLook, setLook: (y, p) => { look.yaw = y || 0; look.pitch = clamp(p || 0, -LOOK_PITCH_MAX, LOOK_PITCH_MAX); lookHoming = false; } },
   };
 
   function cleanup() {
     if (cleanedUp) return;
     cleanedUp = true;
     clearInterval(timerId);
+    dismissFloorClear();
     try { stopNeuralSpeak(); } catch (_) {}
     try { queue.cancel(); } catch (_) {}
     window.removeEventListener('keydown', onFreeKeyDown);

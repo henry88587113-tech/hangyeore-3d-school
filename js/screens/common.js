@@ -1,8 +1,8 @@
 // 한겨레중학교 3D 반탈출 — 공통 헤더(← PLAY ON 3D 허브 링크) · 출처 · 사용법 · 푸터
-import { t, getLang, setLang, LANGS, esc } from '../core/i18n.js?v=20261221-flow3';
-import { openModal, ICON_X } from '../core/ui.js?v=20261221-flow3';
-import { PHOTO_SOURCES, CODE_SOURCES } from '../data/sources.js?v=20261221-flow3';
-import { installButtonHtml, mountInstallButtons } from '../core/pwa.js?v=20261221-flow3';
+import { t, getLang, setLang, LANGS, esc } from '../core/i18n.js?v=20261222-autowalk1';
+import { openModal, ICON_X } from '../core/ui.js?v=20261222-autowalk1';
+import { PHOTO_SOURCES, CODE_SOURCES } from '../data/sources.js?v=20261222-autowalk1';
+import { installButtonHtml, mountInstallButtons } from '../core/pwa.js?v=20261222-autowalk1';
 
 export const HUB_URL = 'https://henry88587113-tech.github.io/playon-3d/#/rentals';
 
@@ -112,6 +112,7 @@ export function openHowTo() {
         </div>`).join('')}
     </div>
     <div class="pwa-note" style="margin-top:8px">${esc(t('play.keyHint'))}</div>
+    <div style="margin-top:8px;font-weight:900;font-size:12.5px;color:#0c7a4c;background:#ecfdf5;border:1.5px solid #a7f3d0;border-radius:12px;padding:9px 11px;text-align:left">${esc(t('how.auto'))}</div>
     <button type="button" class="btn btn-blue" style="width:100%;margin-top:10px" data-close>${esc(t('common.ok'))}</button>`);
 }
 

@@ -1,8 +1,8 @@
 // 한겨레중학교 3D 반탈출 — 엑셀(.xlsx) 내보내기 · 양식 다운로드 · 반별 문제 업로드 파싱
-import { computeStats, listPlays, listRooms, listCustom } from './store.js?v=20261221-flow3';
-import { QUESTIONS } from '../data/questions.js?v=20261221-flow3';
-import { SUBJECTS, subjectById, subjectByKo } from '../data/school.js?v=20261221-flow3';
-import { t } from './i18n.js?v=20261221-flow3';
+import { computeStats, listPlays, listRooms, listCustom } from './store.js?v=20261222-autowalk1';
+import { QUESTIONS } from '../data/questions.js?v=20261222-autowalk1';
+import { SUBJECTS, subjectById, subjectByKo } from '../data/school.js?v=20261222-autowalk1';
+import { t } from './i18n.js?v=20261222-autowalk1';
 
 const subjKo = (id) => { const s = subjectById(id); return s ? s.ko : id; };
 function fmt(iso) {
@@ -81,18 +81,18 @@ export function exportExcel() {
   ws4['!cols'] = [{ wch: 6 }, { wch: 10 }, { wch: 7 }, { wch: 16 }, { wch: 9 }, { wch: 13 }, { wch: 11 }, { wch: 15 }];
 
   // 5) 전체 이력
-  const s5 = [['시간', '학생', '구분', '모드', '탈출 진행(반)', '점수', '정답', '문제 수', '정답률(%)', '시간(초)', '완주', '탈출한 반 목록', '메모']];
+  const s5 = [['시간', '학생', '구분', '모드', '탈출 진행(반)', '점수', '정답', '문제 수', '정답률(%)', '시간(초)', '완주', '자동 안내', '탈출한 반 목록', '메모']];
   plays.forEach((p) => {
     const cleared = p.cleared || [];
     s5.push([
       fmt(p.endedAt || p.startedAt), p.learner || '—', p.demo ? '샘플 데모' : '실제', p.mode === 'quiz' ? `문제 풀이만(${p.grade === 0 ? '전학년' : (p.grade || '') + '학년'})` : '3D 반탈출',
       p.mode === 'quiz' ? '-' : `${cleared.length}/${p.classesTotal || 9}`,
       p.score || 0, p.correct || 0, p.total || 0, p.total ? Math.round((p.correct / p.total) * 100) : 0,
-      Math.round((p.durationMs || 0) / 1000), p.completed ? 'O' : 'X', cleared.join(' '), p.note || '',
+      Math.round((p.durationMs || 0) / 1000), p.completed ? 'O' : 'X', p.autoWalkUsed ? '자동 안내 완주' : '', cleared.join(' '), p.note || '',
     ]);
   });
   const ws5 = XLSX.utils.aoa_to_sheet(s5);
-  ws5['!cols'] = [{ wch: 18 }, { wch: 14 }, { wch: 10 }, { wch: 18 }, { wch: 13 }, { wch: 7 }, { wch: 7 }, { wch: 8 }, { wch: 10 }, { wch: 9 }, { wch: 6 }, { wch: 30 }, { wch: 18 }];
+  ws5['!cols'] = [{ wch: 18 }, { wch: 14 }, { wch: 10 }, { wch: 18 }, { wch: 13 }, { wch: 7 }, { wch: 7 }, { wch: 8 }, { wch: 10 }, { wch: 9 }, { wch: 6 }, { wch: 14 }, { wch: 30 }, { wch: 18 }];
 
   // 6) 문제별 상세
   const s6 = [['학생', '시간', '모드', '반', '과목', '문항 ID', '결과']];

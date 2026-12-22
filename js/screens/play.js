@@ -1,20 +1,20 @@
 // 한겨레중학교 3D 반탈출 — 3D 플레이 화면 (교실·복도·진짜 계단 이동 + 문제 풀이 + 음성 명령 + 폴백 칩)
-import { createEngine, attachOrbit, THREE, canvasTex } from '../three/engine.js?v=20261221-flow3';
-import { createSchool, floorY, H_FLOOR, COR_H, ROOM_H } from '../three/school3d.js?v=20261221-flow3';
-import { createAvatar } from '../three/avatar.js?v=20261221-flow3';
-import { t, getLang, esc } from '../core/i18n.js?v=20261221-flow3';
-import { openModal, closeModal, isModalOpen, toast, fmtTime, shuffle, ICON_X, ICON_RESET } from '../core/ui.js?v=20261221-flow3';
-import { buildRoundPlan, QUESTIONS } from '../data/questions.js?v=20261221-flow3';
-import { SUBJECTS, subjectById, floorInfo, SUBJECT_IDS } from '../data/school.js?v=20261221-flow3';
-import * as sfx from '../core/sfx.js?v=20261221-flow3';
-import * as store from '../core/store.js?v=20261221-flow3';
-import { speechSupported, createRecognizer, parseCommand, parseCommandChain } from '../core/voice.js?v=20261221-flow3';
-import { createActionQueue } from '../core/action-queue.js?v=20261221-flow3';
-import { mountModeToggle, getControlMode } from '../core/control-mode.js?v=20261221-flow3';
-import { triggerInstall } from '../core/pwa.js?v=20261221-flow3';
-import { roomDisplayName } from './common.js?v=20261221-flow3';
-import { reportWebGLError, showWebGLFallback } from '../core/webgl-fallback.js?v=20261221-flow3';
-import { speak as speakNeural, stopSpeak as stopNeuralSpeak } from '../core/neural-tts.js?v=20261221-flow3';
+import { createEngine, attachOrbit, THREE, canvasTex } from '../three/engine.js?v=20261222-autowalk1';
+import { createSchool, floorY, H_FLOOR, COR_H, ROOM_H } from '../three/school3d.js?v=20261222-autowalk1';
+import { createAvatar } from '../three/avatar.js?v=20261222-autowalk1';
+import { t, getLang, esc } from '../core/i18n.js?v=20261222-autowalk1';
+import { openModal, closeModal, isModalOpen, toast, fmtTime, shuffle, ICON_X, ICON_RESET } from '../core/ui.js?v=20261222-autowalk1';
+import { buildRoundPlan, QUESTIONS } from '../data/questions.js?v=20261222-autowalk1';
+import { SUBJECTS, subjectById, floorInfo, SUBJECT_IDS } from '../data/school.js?v=20261222-autowalk1';
+import * as sfx from '../core/sfx.js?v=20261222-autowalk1';
+import * as store from '../core/store.js?v=20261222-autowalk1';
+import { speechSupported, createRecognizer, parseCommand, parseCommandChain } from '../core/voice.js?v=20261222-autowalk1';
+import { createActionQueue } from '../core/action-queue.js?v=20261222-autowalk1';
+import { mountModeToggle, getControlMode } from '../core/control-mode.js?v=20261222-autowalk1';
+import { triggerInstall } from '../core/pwa.js?v=20261222-autowalk1';
+import { roomDisplayName } from './common.js?v=20261222-autowalk1';
+import { reportWebGLError, showWebGLFallback } from '../core/webgl-fallback.js?v=20261222-autowalk1';
+import { speak as speakNeural, stopSpeak as stopNeuralSpeak } from '../core/neural-tts.js?v=20261222-autowalk1';
 
 const VOICE_CHIPS = [
   ['voice.cmdStairs', '계단 올라가'], ['voice.cmdFloor2', '2층 가'], ['voice.cmdFloor3', '3층 가'],
@@ -44,6 +44,7 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
     score: 0, answers: [], startedAt: Date.now(), finished: false, saved: false,
     done: new Set(), open: new Set(), floor: 1, exitOpen: false,
     stairsOpen: { 1: false, 2: false, 3: false },
+    autoWalkUsed: false, // 🚶 자동 이동을 1회 이상 사용한 판 → [자동 안내 완주] 배지
   };
   let plans = {};
   let restoredPlanIds = null;
@@ -80,6 +81,7 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
       state.score = Number(prog.score) || 0;
       state.answers = Array.isArray(prog.answers) ? prog.answers : [];
       state.startedAt = prog.startedAt ? new Date(prog.startedAt).getTime() : Date.now();
+      state.autoWalkUsed = !!prog.autoWalkUsed;
       startFloor = Number(prog.floor) || floorsWithRooms[0] || 1;
       if (!floorsWithRooms.includes(startFloor)) startFloor = floorsWithRooms[0] || 1;
       if (prog.planIds) restoredPlanIds = prog.planIds;
@@ -107,6 +109,7 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
       done: [...state.done], open: [...state.open], floor: state.floor, score: state.score,
       answers: state.answers, startedAt: new Date(state.startedAt).toISOString(), updatedAt: new Date().toISOString(),
       planIds: Object.keys(plans || {}).length ? planToIds(plans) : (restoredPlanIds || null),
+      autoWalkUsed: !!state.autoWalkUsed,
     });
   }
 
@@ -215,7 +218,10 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
       <div class="fade-cover" id="pg-fade"></div>
       <div class="stage-toast" id="pg-stagetoast"></div>
     </div>
-    <button type="button" class="panel-slim" id="pg-panelslim" aria-expanded="false"><span class="ps-text" id="pg-panelslim-text"></span><span class="ps-act" id="pg-panelslim-act"></span></button>
+    <div class="bottom-nav" id="pg-bottomnav">
+      <button type="button" class="panel-slim" id="pg-panelslim" aria-expanded="false"><span class="ps-text" id="pg-panelslim-text"></span><span class="ps-act" id="pg-panelslim-act"></span></button>
+      <button type="button" class="autowalk-btn" id="pg-autowalk" aria-pressed="false" hidden><span class="aw-ic" id="pg-autowalk-ic" aria-hidden="true">🚶</span><span class="aw-lb" id="pg-autowalk-lb"></span><span class="aw-tag" id="pg-autowalk-tag">OFF</span></button>
+    </div>
     <div class="play-panel" id="pg-panel"></div>
   </div>`;
 
@@ -247,6 +253,11 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
   const panelSlimAct = root.querySelector('#pg-panelslim-act');
   const roomOutBtn = root.querySelector('#pg-roomout');
   const camCtl = root.querySelector('#pg-camctl');
+  const bottomNav = root.querySelector('#pg-bottomnav');
+  const autoBtn = root.querySelector('#pg-autowalk');
+  const autoBtnLb = root.querySelector('#pg-autowalk-lb');
+  const autoBtnTag = root.querySelector('#pg-autowalk-tag');
+  const autoBtnIc = root.querySelector('#pg-autowalk-ic');
 
   // ---------- 모바일 심플 내비게이션: 하단 패널은 기본 접힘(1줄 슬림 바 + ▲ 펼치기) ----------
   let panelExpanded = false;
@@ -319,7 +330,7 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
   const avatar = createAvatar({});
   engine.scene.add(avatar.root);
 
-  // ---------- 목표 방향 안내 (바닥의 실시간 화살표 + 황금 링 · 빛기둥 · 바운스 핀) — 20261221-flow3 ----------
+  // ---------- 목표 방향 안내 (바닥의 실시간 화살표 + 황금 링 · 빛기둥 · 바운스 핀) — 20261222-autowalk1 ----------
   const guide = (() => {
     const group = new THREE.Group();
     const ringMat = new THREE.MeshBasicMaterial({ color: '#fbbf24', transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false, depthTest: false });
@@ -492,7 +503,9 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
     avatar.root.position.copy(p);
     curNode = id;
   }
-  function goTo(nodeId, { onArrive = null, speed = 2.45, force = true } = {}) {
+  function goTo(nodeId, { onArrive = null, speed = 2.45, force = true, auto = false } = {}) {
+    // 다른 이동(바로 안내·퀵 칩·터치 등)이 들어오면 자동 이동은 즉시 끄고 제어권을 사용자에게 돌린다
+    if (!auto && (autoWalk.on || autoWalk.active)) stopAutoWalkByUser('user');
     if (avatar.isSeated) { const n = nodes.get(curNode) || nodes.get(nearestNode(avatar.root.position)); avatar.forceStand(n ? n.y : floorY(state.floor)); }
     if (avatar.isMoving) {
       if (!force) return false;
@@ -679,7 +692,7 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
     let cx = clamp(tgt.x + ox * t, bounds.x0, bounds.x1);
     let cy = clamp(tgt.y + oy * t, bounds.y0, bounds.y1);
     let cz = clamp(tgt.z + oz * t, bounds.z0, bounds.z1);
-    // 🛡️ 20261221-flow3: 회전 시 벽 충돌로 카메라가 아바타 몸통 속으로 파고들던 문제 수리
+    // 🛡️ 20261222-autowalk1: 회전 시 벽 충돌로 카메라가 아바타 몸통 속으로 파고들던 문제 수리
     //  · 아바타와의 수평 거리 하한(MIN_CAM_DIST) 보장 — 복도는 x축으로 길기 때문에 모자란 거리만큼 복도 축(x)으로 밀어낸다
     //  · z 는 벽 안쪽(bounds)을 절대 벗어나지 않는다 → 몸통 속·벽 밖 모두 0
     const MIN_CAM_DIST = mode === 'corridor' ? (isSmall ? 3.2 : 3.0) : 1.8;
@@ -745,7 +758,7 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
   });
 
   // ---------- HUD ----------
-  // 🏁 3스테이지 층 진행 바 (20261221-flow3) — 1층 → 2층 → 3층 → EXIT, 지금 단계는 빛나고, 끝난 층은 ✓
+  // 🏁 3스테이지 층 진행 바 (20261222-autowalk1) — 1층 → 2층 → 3층 → EXIT, 지금 단계는 빛나고, 끝난 층은 ✓
   function floorStats(f) {
     const fr = roomsOnFloor(f);
     const d = fr.filter((r) => state.done.has(r.code)).length;
@@ -832,8 +845,10 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
 
   function setBubble(txt) { bubble.textContent = txt; bubble.classList.remove('hide'); }
   function hideBubble() { bubble.classList.add('hide'); }
-  function stageToast(txt, ms = 1600) {
-    stageToastEl.textContent = txt; stageToastEl.classList.add('on');
+  function stageToast(txt, ms = 1600, mode = '') {
+    stageToastEl.textContent = txt;
+    stageToastEl.classList.toggle('arr', mode === 'arr');
+    stageToastEl.classList.add('on');
     clearTimeout(stageToast._t); stageToast._t = setTimeout(() => stageToastEl.classList.remove('on'), ms);
   }
   function burst(emoji) {
@@ -906,7 +921,7 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
   let lastNavText = '';
   let navGoalCur = null;
   let navArrivedCur = false;
-  // 🧭 시선(카메라) 기준 8방향 — 앞쪽 ↑ / 오른쪽 앞 ↗ / 오른쪽 → … (20261221-flow3)
+  // 🧭 시선(카메라) 기준 8방향 — 앞쪽 ↑ / 오른쪽 앞 ↗ / 오른쪽 → … (20261222-autowalk1)
   const _navFwd = new THREE.Vector3();
   function navDirText(dx, dz) {
     engine.camera.getWorldDirection(_navFwd);
@@ -931,7 +946,7 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
     if (force || key !== lastNavKey) {
       lastNavKey = key;
       lastNavText = '';
-      // 1줄 '지금 할 일' 미션 큐(본문) + 방향·거리(메타) — 20261221-flow3
+      // 1줄 '지금 할 일' 미션 큐(본문) + 방향·거리(메타) — 20261222-autowalk1
       navTextEl.textContent = obj.title || obj.label || '';
       navEl.dataset.kind = obj.kind || '';
       if (!goal) {
@@ -985,9 +1000,10 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
       roomOutBtn.classList.toggle('on', inRoom);
     }
     guide.update(goal, avatar.root.position, state.floor, navArrivedCur);
+    if (autoBtn && autoBtn.hidden !== !autoWalkAllowed()) syncAutoBtn(); // 향후 배틀 모드 진입(window.__hyBattleMode) 즉시 반영
     syncBottomUi(); // [👆 클릭하세요] 등장 애니메이션·리사이즈·모드 전환 뒤에도 토스트/말풍선과 항상 14px 이상 띄움
   }
-  // [🧭 바로 안내] — 현재 목표까지 자동으로 걸어가요 (20261221-flow3)
+  // [🧭 바로 안내] — 현재 목표까지 자동으로 걸어가요 (20261222-autowalk1)
   function guideToGoal() {
     if (cleanedUp) return;
     const obj = currentObjective();
@@ -1006,6 +1022,156 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
     else if (obj.kind === 'done') leave();
   }
   navGoEl?.addEventListener('click', guideToGoal);
+
+  // =========================================================================
+  // 🚶 자동 이동 — 혼자 방탈출·훈련 모드 전용 (20261222-autowalk1 · 성헌님 10번 원칙)
+  //  · [🚶 자동 이동] 토글 ON → 다음 목표(교실 문 · 계단 · EXIT)까지 기존 바닥 화살표·웨이포인트
+  //    길찾기 그래프를 그대로 따라 부드럽게 걷고, 도착하면 자동 정지한다.
+  //  · 문제는 절대 자동으로 풀지 않는다 — 도착 후 문을 눌러 사용자가 직접 문제를 푼다.
+  //  · 배틀·대회·멀티플레이(mode=battle|tournament|multiplayer·mp 플래그·향후 배틀 모드 진입)에서는
+  //    버튼 비노출 + 호출 차단(autoWalkAllowed).
+  //  · 방향키·D패드·터치·음성 명령으로 직접 조작하면 즉시 자동 이동을 끄고 제어권을 돌려준다.
+  //  · 자동 이동을 1회라도 쓴 판은 state.autoWalkUsed → [자동 안내 완주] 배지 + 기록 분리.
+  // =========================================================================
+  const BATTLE_MODES = new Set(['battle', 'tournament', 'multiplayer', 'mp', 'competition', 'ranked', 'duel', 'pvp']);
+  function isBattleQuery(q) {
+    if (!q) return false;
+    const mode = String(q.mode || q.playmode || q.playMode || q.type || '').toLowerCase();
+    if (BATTLE_MODES.has(mode)) return true;
+    const on = (v) => v === '1' || v === 'true' || v === 'yes' || v === 'on';
+    return on(q.battle) || on(q.tournament) || on(q.multiplayer) || on(q.mp) || on(q.ranked) || on(q.pvp) || !!(q.room || q.match || q.opponent);
+  }
+  let battleContext = isBattleQuery(query) || window.__hyBattleMode === true;
+  // 배틀·대회·멀티플레이에서는 자동 이동 절대 금지 — 버튼 비노출 + 모든 호출을 여기서 차단
+  function autoWalkAllowed() {
+    if (window.__hyBattleMode === true) battleContext = true;
+    return !battleContext;
+  }
+  // 향후 배틀 모드에 진입할 때 호출하는 가드 (자동 이동 즉시 정지 + 버튼 숨김)
+  function setBattleMode(on) {
+    battleContext = !!on;
+    if (battleContext && (autoWalk.on || autoWalk.active)) stopAutoWalkByUser('user', { silent: true });
+    syncAutoBtn();
+    return battleContext;
+  }
+  const autoWalk = { on: false, active: false, targetKind: null, targetCode: null };
+  let lastAutoMsg = '';
+
+  function syncAutoBtn() {
+    if (!autoBtn) return;
+    const allowed = autoWalkAllowed();
+    autoBtn.hidden = !allowed;
+    autoBtn.classList.toggle('on', !!autoWalk.on);
+    autoBtn.classList.toggle('running', !!(autoWalk.on && autoWalk.active));
+    autoBtn.setAttribute('aria-pressed', autoWalk.on ? 'true' : 'false');
+    autoBtn.setAttribute('aria-label', autoWalk.on ? t('auto.btnOn') : t('auto.btn'));
+    const lb = autoWalk.on ? t('auto.btnOn') : t('auto.btn');
+    if (autoBtnLb && autoBtnLb.textContent !== lb) autoBtnLb.textContent = lb;
+    if (autoBtnTag) autoBtnTag.textContent = autoWalk.on ? 'ON' : 'OFF';
+    if (autoBtnIc) autoBtnIc.textContent = autoWalk.on ? '⏹' : '🚶';
+    autoBtn.dataset.state = autoWalk.on ? 'on' : 'off';
+    root.classList.toggle('autowalk-used', !!state.autoWalkUsed);
+  }
+
+  function stopAutoWalkByUser(reason = 'toggle', { silent = false } = {}) {
+    const was = autoWalk.on || autoWalk.active;
+    autoWalk.on = false; autoWalk.active = false;
+    autoWalk.targetKind = null; autoWalk.targetCode = null;
+    if (was) {
+      try { queue.cancel(); } catch (_) {}
+      if (avatar.isMoving) { try { avatar.cancelWalk(); } catch (_) {} }
+      move.auto.active = false;
+      curNode = null;
+    }
+    syncAutoBtn();
+    if (was && !silent) {
+      const msg = reason === 'user' ? t('auto.stopUser') : t('auto.stopToast');
+      lastAutoMsg = msg;
+      stageToast(msg, 1500);
+    }
+    return was;
+  }
+
+  function autoWalkArrive(kind, code) {
+    // 도착 → 자동 정지. 문제는 자동으로 풀지 않는다 (직접 풀어야 열쇠 획득!)
+    autoWalk.on = false; autoWalk.active = false;
+    autoWalk.targetKind = null; autoWalk.targetCode = null;
+    syncAutoBtn();
+    if (cleanedUp) return;
+    let msg = '';
+    if (kind === 'quiz') msg = t('auto.arrivedQuiz');
+    else if (kind === 'stairs') msg = t('auto.arrivedStairs', { floor: code });
+    else if (kind === 'enter') msg = t('auto.arrivedRoom', { name: code });
+    if (msg) {
+      lastAutoMsg = msg;
+      stageToast(msg, 2600, 'arr');
+      setBubble(msg);
+    }
+    updateHud();
+  }
+
+  function startAutoWalk() {
+    if (cleanedUp) return false;
+    if (!autoWalkAllowed()) { toast(t('auto.blocked'), 2400); syncAutoBtn(); return false; }
+    if (isModalOpen()) return false;
+    if (autoWalk.on || autoWalk.active) return true;
+    const obj = currentObjective();
+    const goal = goalForObjective(obj);
+    if (!obj || !goal || obj.kind === 'done') { toast(t('auto.none'), 1600); return false; }
+    const f = state.floor;
+    if (obj.kind === 'stairs' && (f >= lastFloor || !state.stairsOpen[f])) { toast(t('voice.stairLocked')); return false; }
+    if (obj.kind === 'exit' && !state.exitOpen) { toast(t('play.descExit')); return false; }
+    const prevUsed = state.autoWalkUsed;
+    state.autoWalkUsed = true; // 이번 판 자동 이동 1회 사용 → [자동 안내 완주] 배지
+    autoWalk.on = true; autoWalk.active = true;
+    autoWalk.targetKind = obj.kind;
+    autoWalk.targetCode = obj.code || (obj.kind === 'stairs' ? (floorsWithRooms[floorsWithRooms.indexOf(f) + 1] || (f + 1)) : null);
+    lastAutoMsg = '';
+    try { queue.cancel(); } catch (_) {}
+    camModeOverride = null;
+    sfx.sfxTap();
+    syncAutoBtn();
+    saveProgress();
+    const fail = (key) => {
+      autoWalk.on = false; autoWalk.active = false; autoWalk.targetKind = null; autoWalk.targetCode = null;
+      state.autoWalkUsed = prevUsed; saveProgress(); syncAutoBtn();
+      toast(t(key || 'voice.noPath'));
+      return false;
+    };
+    let res = null;
+    if (obj.kind === 'quiz') {
+      res = goTo(`door_${obj.code}`, { speed: 2.6, auto: true, onArrive: () => autoWalkArrive('quiz', obj.code) });
+    } else if (obj.kind === 'enter') {
+      stageToast(t('play.enterWait', { name: obj.code }), 1400);
+      res = goTo(`room_${obj.code}`, { speed: 2.6, auto: true, onArrive: () => { finishEnter(obj.code); autoWalkArrive('enter', obj.code); } });
+    } else if (obj.kind === 'stairs') {
+      const nf = floorsWithRooms[floorsWithRooms.indexOf(f) + 1] || (f + 1);
+      const first = roomsOnFloor(nf)[0];
+      const target = first ? `door_${first.code}` : `cor_${nf}_R`;
+      setBubble(`🪜 ${t('play.actStairs', { floor: nf })}`);
+      res = goTo(target, { speed: 2.7, auto: true, onArrive: () => {
+        state.floor = nf; saveProgress(); updateHud(); renderPanel(); syncSchool();
+        sfx.sfxStep();
+        const nc = nextClass();
+        setBubble(nc && nc.floor === nf ? t('play.descQuiz', { name: nc.code }) : t('play.descStairs', { floor: nf }));
+        autoWalkArrive('stairs', nf);
+      } });
+    } else if (obj.kind === 'exit') {
+      school.setExitOpen(true);
+      res = goTo('exit', { speed: 2.6, auto: true, onArrive: () => { avatar.faceTo(-16, 0, false); autoWalkArrive('exit', null); escapeRun(); } });
+    }
+    if (res === null || res === false) return fail('voice.noPath');
+    updateNavTask(true);
+    return true;
+  }
+
+  autoBtn?.addEventListener('click', () => {
+    try { autoBtn.blur(); } catch (_) {}
+    if (!autoWalkAllowed()) { toast(t('auto.blocked'), 2400); syncAutoBtn(); return; }
+    if (autoWalk.on || autoWalk.active) { stopAutoWalkByUser('toggle'); return; }
+    startAutoWalk();
+  });
+  syncAutoBtn();
   function leaveRoomNow() {
     const room = insideRoom();
     if (!room || cleanedUp) return;
@@ -1196,6 +1362,7 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
           <div class="big">🔑</div>
           <h2>${esc(t('play.keyTitle'))}</h2>
           <p>${esc(t('play.keySub', { name: code }))}</p>
+          ${state.autoWalkUsed ? `<div style="display:flex;justify-content:center"><span class="auto-clear-badge" id="quiz-auto-badge">${esc(t('auto.badge'))}</span></div>` : ''}
           <div class="complete-stats">
             <div class="cstat"><b>${c} / ${queue.length}</b><span>${esc(t('play.keyCorrect', { c, n: queue.length }))}</span></div>
             <div class="cstat"><b>+${c * 10}</b><span>${esc(t('play.score'))}</span></div>
@@ -1257,7 +1424,7 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
     renderPanel(); updateHud();
   }
 
-  // ---------- 🎉 층 클리어 축하 카드 (20261221-flow3) — 층을 다 끝내면 한 번 크게 축하 + [계단 안내 받기] ----------
+  // ---------- 🎉 층 클리어 축하 카드 (20261222-autowalk1) — 층을 다 끝내면 한 번 크게 축하 + [계단 안내 받기] ----------
   let floorClearEl = null;
   function dismissFloorClear() {
     if (floorClearEl) { try { floorClearEl.remove(); } catch (_) {} floorClearEl = null; }
@@ -1282,6 +1449,7 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
         <div class="fc-emoji" aria-hidden="true">🎉</div>
         <div class="fc-title" id="pg-fclear-title">${esc(title)}</div>
         <div class="fc-sub">${esc(sub)}</div>
+        ${state.autoWalkUsed ? `<div style="display:flex;justify-content:center"><span class="fc-auto-badge" id="pg-fclear-auto">${esc(t('auto.badge'))}</span></div>` : ''}
         <div class="fc-track">${stageTrackHtml()}</div>
         <button type="button" class="fc-go" id="pg-fclear-go">${esc(goLb)}</button>
         <button type="button" class="fc-later" id="pg-fclear-later">${esc(t('clear.later'))}</button>
@@ -1356,6 +1524,7 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
       id: 'p' + endAt.toString(36) + Math.floor(Math.random() * 99), learner: state.learner, mode: '3d',
       score: state.score, correct, total, durationMs: Math.max(0, endAt - state.startedAt), completed: !!completed,
       cleared: [...state.done], classesTotal: roomsAll.length,
+      autoWalkUsed: !!state.autoWalkUsed, autoGuide: state.autoWalkUsed ? 'auto' : 'manual',
       startedAt: new Date(state.startedAt).toISOString(), endedAt: new Date(endAt).toISOString(), answers: state.answers,
     };
     store.savePlay(play);
@@ -1381,6 +1550,7 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
         <div class="big">🎉</div>
         <h2>${esc(t('play.completeTitle'))}</h2>
         <p>${esc(t('play.completeSub'))}</p>
+        ${state.autoWalkUsed ? `<div style="display:flex;justify-content:center"><span class="auto-clear-badge" id="pg-auto-badge">${esc(t('auto.badge'))}</span></div><div class="auto-clear-note">${esc(t('auto.badgeNote'))}</div>` : ''}
         <div class="complete-stats">
           <div class="cstat"><b>${fmtTime(dur)}</b><span>${esc(t('play.completeTime'))}</span></div>
           <div class="cstat"><b>${state.score}</b><span>${esc(t('play.completeScore'))}</span></div>
@@ -1411,6 +1581,7 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
   const dom = engine.renderer.domElement;
   function handleCanvasTap(e) {
     if (cleanedUp || isModalOpen()) return;
+    if (autoWalk.on || autoWalk.active) stopAutoWalkByUser('user'); // 3D 화면 터치·클릭 직접 조작 → 자동 이동 중지
     try { const ae = document.activeElement; if (ae && ae.blur && ae !== document.body) ae.blur(); } catch (_) {}
     engine.camera.userData.domRect = dom.getBoundingClientRect();
     const hit = school.pick(e.clientX, e.clientY, engine.camera);
@@ -1688,6 +1859,7 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
 
   // 명령 문장 → 연속 행동 체인으로 실행 ("일어나서 1-2반 들어가" → [일어서기, 1-2반 들어가기])
   function handleCommand(text, label) {
+    if (autoWalk.on || autoWalk.active) stopAutoWalkByUser('user'); // 음성·명령 직접 조작 → 자동 이동 중지
     const cmds = parseCommandChain(text, roomsAll);
     if (!cmds.length) { toast(t('voice.unknown'), 2600); return []; }
     camModeOverride = null; // 기본 카메라 복귀 (필요 시 각 단계에서 다시 설정)
@@ -1808,6 +1980,8 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
   }
   function updateKeyMove() {
     if (cleanedUp) return;
+    // 방향키·D패드(조이스틱)를 건드리면 자동 이동 즉시 중지 → 직접 조작으로 전환
+    if ((autoWalk.on || autoWalk.active) && (move.keys.size > 0 || move.pad.active)) stopAutoWalkByUser('user');
     const nowTs = performance.now();
     const rdt = move.lastTs ? Math.min(0.75, (nowTs - move.lastTs) / 1000) : 0.016;
     move.lastTs = nowTs;
@@ -1858,6 +2032,7 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
     const tg = e.target && e.target.tagName ? e.target.tagName.toLowerCase() : '';
     if (tg === 'input' || tg === 'textarea' || tg === 'select' || (e.target && e.target.isContentEditable)) return;
     if (!KDIR_KEYS[e.code]) return;
+    if (autoWalk.on || autoWalk.active) stopAutoWalkByUser('user'); // 방향키·WASD 직접 조작 → 자동 이동 즉시 중지
     move.keys.add(e.code);
     if (e.code.startsWith('Arrow')) e.preventDefault();
   }
@@ -1888,6 +2063,7 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
       if (e.button != null && e.button > 0) return;
       e.preventDefault(); sfx.sfxTap();
       if (isModalOpen()) return;
+      if (autoWalk.on || autoWalk.active) stopAutoWalkByUser('user'); // D패드·조이스틱 직접 조작 → 자동 이동 즉시 중지
       if (padHold && padHold.btn) padHold.btn.classList.remove('active');
       clearTimeout(move.pad.timer);
       move.pad.active = true; move.pad.x = v[0]; move.pad.y = v[1];
@@ -2008,6 +2184,31 @@ export function mountPlay(root, { query = {}, onExit } = {}) {
     get panelCollapsed() { return panel.classList.contains('m-collapsed'); },
     get camMode() { return curCamMode; },
     get look() { return { yaw: look.yaw, pitch: look.pitch, homing: lookHoming, baseTheta: curBaseTheta, phi: orbit.state.phi, dragging: orbit.isDragging(), rotHold: rotHold ? rotHold.dir : 0 }; },
+    get autoWalkInfo() {
+      const b = root.querySelector('#pg-autowalk');
+      const br = b ? b.getBoundingClientRect() : null;
+      const ap = avatar.root.position;
+      const fc = root.querySelector('.fc-auto-badge');
+      const cb = root.querySelector('.auto-clear-badge');
+      return {
+        allowed: autoWalkAllowed(), on: !!autoWalk.on, active: !!autoWalk.active, used: !!state.autoWalkUsed,
+        btnHidden: b ? !!b.hidden : true, btnDisabled: b ? !!b.disabled : true,
+        btnText: b ? b.textContent.replace(/\s+/g, ' ').trim() : '', btnState: b ? (b.dataset.state || '') : '',
+        btnRect: br ? [Math.round(br.x), Math.round(br.y), Math.round(br.width), Math.round(br.height)] : null,
+        target: { kind: autoWalk.targetKind, code: autoWalk.targetCode },
+        lastMsg: lastAutoMsg, floor: state.floor, quizOpen,
+        avatar: [+ap.x.toFixed(2), +ap.y.toFixed(2), +ap.z.toFixed(2)],
+        done: [...state.done], open: [...state.open],
+        badgeVisible: !!(fc || cb), badgeText: (fc || cb) ? (fc || cb).textContent.trim() : '',
+      };
+    },
+    autoWalk: {
+      start: () => startAutoWalk(),
+      stop: (reason) => stopAutoWalkByUser(reason || 'toggle'),
+      allowed: () => autoWalkAllowed(),
+      setBattleMode: (on) => setBattleMode(on),
+      get state() { return { on: autoWalk.on, active: autoWalk.active, used: !!state.autoWalkUsed, target: { kind: autoWalk.targetKind, code: autoWalk.targetCode }, lastMsg: lastAutoMsg }; },
+    },
     actions: { openQuiz, enterClass, goUp, doExit, handleCommand, goTo, leave, findPath, syncSchool, kbdStep, standNow, updateNavTask, guideToGoal, showFloorClearCard, dismissFloorClear, renderStageBar, clearNode: () => { curNode = null; }, parseChain: (text) => parseCommandChain(text, roomsAll), resetLook, setLook: (y, p) => { look.yaw = y || 0; look.pitch = clamp(p || 0, -LOOK_PITCH_MAX, LOOK_PITCH_MAX); lookHoming = false; } },
   };
 

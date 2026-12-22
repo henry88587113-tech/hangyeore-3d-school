@@ -1,12 +1,12 @@
 // 한겨레중학교 3D 반탈출 — 전용 관리자 (불빛 순서 가이드 · 학습 분석 · 반별 문제 업로드 · 반 관리 · 연구/허브)
-import { t, esc } from '../core/i18n.js?v=20261221-flow3';
-import { header, bindHeader, sourceButton, bindSource, footer, HUB_URL } from './common.js?v=20261221-flow3';
-import * as store from '../core/store.js?v=20261221-flow3';
-import { openModal, closeModal, toast, fmtDate, fmtDur, fmtTime, ICON_X } from '../core/ui.js?v=20261221-flow3';
-import { exportExcel, downloadTemplate, parseQuestionFile } from '../core/excel.js?v=20261221-flow3';
-import { QUESTIONS, auditBank, buildRoundPlan, bankCount, validateQuestion } from '../data/questions.js?v=20261221-flow3';
-import { SUBJECTS, SUBJECT_IDS, subjectById, subjectByKo, floorInfo, FLOORS } from '../data/school.js?v=20261221-flow3';
-import { RESEARCH } from '../data/sources.js?v=20261221-flow3';
+import { t, esc } from '../core/i18n.js?v=20261222-autowalk1';
+import { header, bindHeader, sourceButton, bindSource, footer, HUB_URL } from './common.js?v=20261222-autowalk1';
+import * as store from '../core/store.js?v=20261222-autowalk1';
+import { openModal, closeModal, toast, fmtDate, fmtDur, fmtTime, ICON_X } from '../core/ui.js?v=20261222-autowalk1';
+import { exportExcel, downloadTemplate, parseQuestionFile } from '../core/excel.js?v=20261222-autowalk1';
+import { QUESTIONS, auditBank, buildRoundPlan, bankCount, validateQuestion } from '../data/questions.js?v=20261222-autowalk1';
+import { SUBJECTS, SUBJECT_IDS, subjectById, subjectByKo, floorInfo, FLOORS } from '../data/school.js?v=20261222-autowalk1';
+import { RESEARCH } from '../data/sources.js?v=20261222-autowalk1';
 
 const TABS = ['dash', 'students', 'log', 'bank', 'rooms', 'hub'];
 const TAB_KEY = { dash: 'admin.tabDash', students: 'admin.tabStudents', log: 'admin.tabLog', bank: 'admin.tabBank', rooms: 'admin.tabRooms', hub: 'admin.tabHub' };
@@ -250,7 +250,7 @@ export function mountAdmin(root, { rerender, query = {} } = {}) {
             <td>⭐ ${p.score || 0}</td>
             <td>${p.total ? Math.round((p.correct / p.total) * 100) : 0}%</td>
             <td>${esc(fmtTime(p.durationMs))}</td>
-            <td>${p.completed ? '✅' : '—'}</td>
+            <td>${p.completed ? '✅' : '—'}${p.autoWalkUsed ? ` <span class="badge-auto">${esc(t('auto.badge'))}</span>` : ''}</td>
             <td><button type="button" class="btn btn-sm btn-white" data-detail="${esc(p.id)}">${esc(t('admin.colDetail'))}</button></td>
           </tr>`).join('')}
         </tbody>
@@ -270,7 +270,7 @@ export function mountAdmin(root, { rerender, query = {} } = {}) {
     openModal(`
       <button class="x" data-close aria-label="닫기">${ICON_X}</button>
       <h3>${esc(t('admin.detailTitle'))}</h3>
-      <p>${esc(p.learner || '—')} · ${p.mode === 'quiz' ? esc(t('mode.quiz')) : '3D'} · ⭐ ${p.score || 0} · ${esc(fmtTime(p.durationMs))} · ${p.completed ? '✅' : '—'}</p>
+      <p>${esc(p.learner || '—')} · ${p.mode === 'quiz' ? esc(t('mode.quiz')) : '3D'} · ⭐ ${p.score || 0} · ${esc(fmtTime(p.durationMs))} · ${p.completed ? '✅' : '—'}${p.autoWalkUsed ? ` · <span class="badge-auto">${esc(t('auto.badge'))}</span>` : ''}</p>
       <div style="margin-top:10px">${bySub}</div>
       <div style="margin-top:10px;max-height:44vh;overflow:auto">${rows || '—'}</div>`, { wide: true });
   }
